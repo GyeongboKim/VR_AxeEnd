@@ -147,6 +147,12 @@ namespace Data
         public float tiltAngle;
         public float blackoutDelay;
         public int targetCount = 1;
+        public float phase2GimmickInterval;
+        public float phase2TelegraphDuration;
+        public float phase2MoveSpeedMultiplier = 1.0f;
+        public float phase2TiltAngle;
+        public float phase2BlackoutDelay;
+        public int phase2TargetCount = 1;
         public int trapStickerCount = 1;
         public int gooseCount = Define.GOOSE_PATTERN_COUNT;
     }

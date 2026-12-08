@@ -163,13 +163,20 @@ public static class Define
 
     public const float SECONDS_PER_AXE = 15f;
     public const float DUCK_DOLL_FIXED_TIME = 7f;
+    public const float MISS_NEXT_AXE_DELAY = 1f;
     public const float PLAY_ZONE_GRACE_TIME = 2f;
     public const float PLAY_ZONE_PENALTY_INTERVAL = 3f;
 
     public const float MIRROR_BOSS_CYCLE_INTERVAL = 5f;
     public const float MIRROR_BOSS_TELEGRAPH_TIME = 1f;
-    public const float TILTED_BOSS_ANGLE = 30f;
-    public const float BLACKOUT_BOSS_DELAY = 3f;
+    public const float MIRROR_BOSS_PHASE2_CYCLE_INTERVAL = 4f;
+    public const float MIRROR_BOSS_PHASE2_TELEGRAPH_TIME = 0f;
+    public const float CRAB_BOSS_PHASE2_SPEED_MULTIPLIER = 1.5f;
+    public const float TILTED_BOSS_ANGLE = 45f;
+    public const float TILTED_BOSS_PHASE2_ANGLE = 30f;
+    public const float BLACKOUT_BOSS_DELAY = 4f;
+    public const float BLACKOUT_BOSS_PHASE2_DELAY = 2f;
+    public const int TWIN_BOSS_PHASE2_TARGET_COUNT = 3;
     public const int GOOSE_PATTERN_COUNT = 3;
 
     public const float CRABWALK_COMBO_WINDOW = 3.0f;

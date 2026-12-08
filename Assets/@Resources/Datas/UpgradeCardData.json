@@ -48,7 +48,7 @@
     {
       "cardId": 104,
       "title": "+70점 황금 스티커",
-      "description": "지정된 구역 내부에 +70점 보너스 스티커를 영구 부착합니다.",
+      "description": "지정된 구역 내부에 +70점 보너스 스티커를 영구 부착합니다. (구역 판정·배율 적용)",
       "iconKey": "Icon_star-medal.sprite",
       "category": "ZoneUpgrade",
       "zoneUpgradeType": "GoldenStickerPlus70",
@@ -108,7 +108,7 @@
     {
       "cardId": 204,
       "title": "오리 인형 교체",
-      "description": "보유 도끼를 오리 인형으로 교체합니다. 7초 동안 무한 투척이 가능하며 개당 점수는 x0.1 배율로 적용됩니다.",
+      "description": "기본 도끼를 오리 인형으로 교체합니다. 7초 동안 무한 투척이 가능하며 개당 점수는 x0.1 배율로 적용됩니다.",
       "iconKey": "Icon_rubber-duck.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -153,7 +153,7 @@
     {
       "cardId": 207,
       "title": "마법사의 오른손",
-      "description": "보유 도끼를 교체합니다. 과녁에 꽂힌 도끼를 맞춘 뒤 원하는 과녁 구역으로 옮겨줍니다 (점수 없음).",
+      "description": "기본 도끼를 교체합니다. 과녁에 꽂힌 도끼를 맞춘 뒤 원하는 과녁 구역으로 옮겨줍니다 (점수 없음).",
       "iconKey": "Icon_magic-palm.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -168,7 +168,7 @@
     {
       "cardId": 208,
       "title": "마법사의 왼손",
-      "description": "보유 도끼를 교체합니다. 과녁을 플레이어와 과녁 사이 거리의 1/4만큼 앞으로 당겨옵니다 (해당 스테이지 한정, 점수 없음).",
+      "description": "기본 도끼를 교체합니다. 과녁을 플레이어와 과녁 사이 거리의 1/4만큼 앞으로 당겨옵니다 (해당 스테이지 한정, 점수 없음).",
       "iconKey": "Icon_magic-palm.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",

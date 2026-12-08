@@ -974,7 +974,10 @@ public class GameManagerEx
         {
             if (stage.round == round && stage.stageType == stageType)
             {
-                if (stageType == Define.StageType.Normal || bossType == Define.BossType.None || stage.bossType == bossType)
+                if (stageType == Define.StageType.Normal ||
+                    bossType == Define.BossType.None ||
+                    stage.bossType == Define.BossType.None ||
+                    stage.bossType == bossType)
                     return stage;
             }
         }
