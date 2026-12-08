@@ -1,0 +1,74 @@
+{
+  "bosses": [
+    {
+      "bossType": "Mirror",
+      "displayName": "거울 과녁",
+      "prefabKey": "Target_Boss_Mirror.prefab",
+      "gimmickInterval": 5.0,
+      "telegraphDuration": 1.0,
+      "moveSpeed": 0.0,
+      "moveRange": 0.0,
+      "tiltAngle": 0.0,
+      "blackoutDelay": 0.0,
+      "targetCount": 1,
+      "trapStickerCount": 1,
+      "gooseCount": 3
+    },
+    {
+      "bossType": "Crab",
+      "displayName": "게 과녁",
+      "prefabKey": "Target_Boss_Crab.prefab",
+      "gimmickInterval": 0.0,
+      "telegraphDuration": 0.0,
+      "moveSpeed": 2.5,
+      "moveRange": 2.0,
+      "tiltAngle": 0.0,
+      "blackoutDelay": 0.0,
+      "targetCount": 1,
+      "trapStickerCount": 1,
+      "gooseCount": 3
+    },
+    {
+      "bossType": "Tilted",
+      "displayName": "누운 과녁",
+      "prefabKey": "Target_Boss_Tilted.prefab",
+      "gimmickInterval": 0.0,
+      "telegraphDuration": 0.0,
+      "moveSpeed": 0.0,
+      "moveRange": 0.0,
+      "tiltAngle": 30.0,
+      "blackoutDelay": 0.0,
+      "targetCount": 1,
+      "trapStickerCount": 1,
+      "gooseCount": 3
+    },
+    {
+      "bossType": "Blackout",
+      "displayName": "암전 과녁",
+      "prefabKey": "Target_Boss_Blackout.prefab",
+      "gimmickInterval": 0.0,
+      "telegraphDuration": 0.0,
+      "moveSpeed": 0.0,
+      "moveRange": 0.0,
+      "tiltAngle": 0.0,
+      "blackoutDelay": 3.0,
+      "targetCount": 1,
+      "trapStickerCount": 1,
+      "gooseCount": 3
+    },
+    {
+      "bossType": "Twin",
+      "displayName": "쌍둥이 과녁",
+      "prefabKey": "Target_Boss_Twin.prefab",
+      "gimmickInterval": 0.0,
+      "telegraphDuration": 0.0,
+      "moveSpeed": 0.0,
+      "moveRange": 0.0,
+      "tiltAngle": 0.0,
+      "blackoutDelay": 0.0,
+      "targetCount": 2,
+      "trapStickerCount": 1,
+      "gooseCount": 3
+    }
+  ]
+}

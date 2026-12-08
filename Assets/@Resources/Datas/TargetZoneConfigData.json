@@ -1,0 +1,34 @@
+{
+  "zones": [
+    {
+      "zoneIndex": 1,
+      "baseScore": 50,
+      "defaultRadius": 0.12,
+      "defaultMultiplier": 1.0
+    },
+    {
+      "zoneIndex": 2,
+      "baseScore": 40,
+      "defaultRadius": 0.24,
+      "defaultMultiplier": 1.0
+    },
+    {
+      "zoneIndex": 3,
+      "baseScore": 30,
+      "defaultRadius": 0.36,
+      "defaultMultiplier": 1.0
+    },
+    {
+      "zoneIndex": 4,
+      "baseScore": 20,
+      "defaultRadius": 0.48,
+      "defaultMultiplier": 1.0
+    },
+    {
+      "zoneIndex": 5,
+      "baseScore": 10,
+      "defaultRadius": 0.60,
+      "defaultMultiplier": 1.0
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "stages": [
+    {
+      "stageId": 1,
+      "round": 1,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 100,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 2,
+      "round": 1,
+      "stageType": "Boss",
+      "bossType": "Mirror",
+      "commonPattern": "None",
+      "targetScore": 180,
+      "targetPrefabKey": "Target_Boss_Mirror.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 3,
+      "round": 2,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 240,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 4,
+      "round": 2,
+      "stageType": "Boss",
+      "bossType": "Crab",
+      "commonPattern": "None",
+      "targetScore": 360,
+      "targetPrefabKey": "Target_Boss_Crab.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 5,
+      "round": 3,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 450,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 6,
+      "round": 3,
+      "stageType": "Boss",
+      "bossType": "Tilted",
+      "commonPattern": "None",
+      "targetScore": 650,
+      "targetPrefabKey": "Target_Boss_Tilted.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 7,
+      "round": 4,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 720,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 8,
+      "round": 4,
+      "stageType": "Boss",
+      "bossType": "Blackout",
+      "commonPattern": "None",
+      "targetScore": 960,
+      "targetPrefabKey": "Target_Boss_Blackout.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 9,
+      "round": 5,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 1050,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 10,
+      "round": 5,
+      "stageType": "Boss",
+      "bossType": "Twin",
+      "commonPattern": "None",
+      "targetScore": 1350,
+      "targetPrefabKey": "Target_Boss_Twin.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 11,
+      "round": 6,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 1450,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 12,
+      "round": 6,
+      "stageType": "Boss",
+      "bossType": "Mirror",
+      "commonPattern": "None",
+      "targetScore": 1850,
+      "targetPrefabKey": "Target_Boss_Mirror.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 13,
+      "round": 7,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 1950,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 14,
+      "round": 7,
+      "stageType": "Boss",
+      "bossType": "Crab",
+      "commonPattern": "None",
+      "targetScore": 2450,
+      "targetPrefabKey": "Target_Boss_Crab.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 15,
+      "round": 8,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 2600,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 16,
+      "round": 8,
+      "stageType": "Boss",
+      "bossType": "Tilted",
+      "commonPattern": "None",
+      "targetScore": 3200,
+      "targetPrefabKey": "Target_Boss_Tilted.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 17,
+      "round": 9,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 3400,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 18,
+      "round": 9,
+      "stageType": "Boss",
+      "bossType": "Blackout",
+      "commonPattern": "None",
+      "targetScore": 4100,
+      "targetPrefabKey": "Target_Boss_Blackout.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 19,
+      "round": 10,
+      "stageType": "Normal",
+      "bossType": "None",
+      "commonPattern": "None",
+      "targetScore": 4300,
+      "targetPrefabKey": "Target_Normal.prefab",
+      "bonusTime": 0.0
+    },
+    {
+      "stageId": 20,
+      "round": 10,
+      "stageType": "Boss",
+      "bossType": "Twin",
+      "commonPattern": "None",
+      "targetScore": 5200,
+      "targetPrefabKey": "Target_Boss_Twin.prefab",
+      "bonusTime": 0.0
+    }
+  ]
+}
