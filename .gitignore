@@ -80,9 +80,4 @@ crashlytics-build.properties
 /.gemini
 /.claude
 /docs/*
-!/docs/기획_상위작업대_레시피.md
 
-# ML-Agents 학습 산출물/가상환경
-/results/
-/mlagents-venv/
-!/docs/기획_보스포탈_조건.md
