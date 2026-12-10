@@ -103,7 +103,7 @@ class Pool
     }
 }
 
-public class PoolManager
+public class PoolManager : Singleton<PoolManager>
 {
     readonly Dictionary<string, Pool> _pools = new Dictionary<string, Pool>();
     readonly Dictionary<GameObject, string> _instanceToPoolKey = new Dictionary<GameObject, string>();

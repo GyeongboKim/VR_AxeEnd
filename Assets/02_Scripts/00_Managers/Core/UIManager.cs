@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-public class UIManager
+public class UIManager : Singleton<UIManager>
 {
     int _order = 10;
 

@@ -8,7 +8,7 @@ public interface ILoader<Key, Value>
     Dictionary<Key, Value> MakeDict();
 }
 
-public class DataManager
+public class DataManager : Singleton<DataManager>
 {
     public Dictionary<int, Data.StageData> StageDict { get; private set; } = new Dictionary<int, Data.StageData>();
     public Dictionary<int, Data.TargetZoneConfigData> TargetZoneDict { get; private set; } = new Dictionary<int, Data.TargetZoneConfigData>();
@@ -191,11 +191,67 @@ public class DataManager
     Dictionary<Define.BossType, Data.BossData> CreateDefaultBosses()
     {
         Data.BossDataLoader loader = new Data.BossDataLoader();
-        loader.bosses.Add(new Data.BossData { bossType = Define.BossType.Mirror, displayName = "거울 과녁", prefabKey = "Target_Boss_Mirror.prefab", gimmickInterval = Define.MIRROR_BOSS_CYCLE_INTERVAL, telegraphDuration = Define.MIRROR_BOSS_TELEGRAPH_TIME, targetCount = 1, trapStickerCount = 1, gooseCount = Define.GOOSE_PATTERN_COUNT });
-        loader.bosses.Add(new Data.BossData { bossType = Define.BossType.Crab, displayName = "게 과녁", prefabKey = "Target_Boss_Crab.prefab", moveSpeed = 2.5f, moveRange = 2.0f, targetCount = 1, trapStickerCount = 1, gooseCount = Define.GOOSE_PATTERN_COUNT });
-        loader.bosses.Add(new Data.BossData { bossType = Define.BossType.Tilted, displayName = "누운 과녁", prefabKey = "Target_Boss_Tilted.prefab", tiltAngle = Define.TILTED_BOSS_ANGLE, targetCount = 1, trapStickerCount = 1, gooseCount = Define.GOOSE_PATTERN_COUNT });
-        loader.bosses.Add(new Data.BossData { bossType = Define.BossType.Blackout, displayName = "암전 과녁", prefabKey = "Target_Boss_Blackout.prefab", blackoutDelay = Define.BLACKOUT_BOSS_DELAY, targetCount = 1, trapStickerCount = 1, gooseCount = Define.GOOSE_PATTERN_COUNT });
-        loader.bosses.Add(new Data.BossData { bossType = Define.BossType.Twin, displayName = "쌍둥이 과녁", prefabKey = "Target_Boss_Twin.prefab", targetCount = 2, trapStickerCount = 1, gooseCount = Define.GOOSE_PATTERN_COUNT });
+        loader.bosses.Add(new Data.BossData
+        {
+            bossType = Define.BossType.Mirror,
+            displayName = "거울 과녁",
+            prefabKey = "Target_Boss_Mirror.prefab",
+            gimmickInterval = Define.MIRROR_BOSS_CYCLE_INTERVAL,
+            telegraphDuration = Define.MIRROR_BOSS_TELEGRAPH_TIME,
+            phase2GimmickInterval = Define.MIRROR_BOSS_PHASE2_CYCLE_INTERVAL,
+            phase2TelegraphDuration = Define.MIRROR_BOSS_PHASE2_TELEGRAPH_TIME,
+            targetCount = 1,
+            phase2TargetCount = 1,
+            trapStickerCount = 1,
+            gooseCount = Define.GOOSE_PATTERN_COUNT
+        });
+        loader.bosses.Add(new Data.BossData
+        {
+            bossType = Define.BossType.Crab,
+            displayName = "게 과녁",
+            prefabKey = "Target_Boss_Crab.prefab",
+            moveSpeed = 2.5f,
+            moveRange = 2.0f,
+            phase2MoveSpeedMultiplier = Define.CRAB_BOSS_PHASE2_SPEED_MULTIPLIER,
+            targetCount = 1,
+            phase2TargetCount = 1,
+            trapStickerCount = 1,
+            gooseCount = Define.GOOSE_PATTERN_COUNT
+        });
+        loader.bosses.Add(new Data.BossData
+        {
+            bossType = Define.BossType.Tilted,
+            displayName = "누운 과녁",
+            prefabKey = "Target_Boss_Tilted.prefab",
+            tiltAngle = Define.TILTED_BOSS_ANGLE,
+            phase2TiltAngle = Define.TILTED_BOSS_PHASE2_ANGLE,
+            targetCount = 1,
+            phase2TargetCount = 1,
+            trapStickerCount = 1,
+            gooseCount = Define.GOOSE_PATTERN_COUNT
+        });
+        loader.bosses.Add(new Data.BossData
+        {
+            bossType = Define.BossType.Blackout,
+            displayName = "암전 과녁",
+            prefabKey = "Target_Boss_Blackout.prefab",
+            blackoutDelay = Define.BLACKOUT_BOSS_DELAY,
+            phase2BlackoutDelay = Define.BLACKOUT_BOSS_PHASE2_DELAY,
+            targetCount = 1,
+            phase2TargetCount = 1,
+            trapStickerCount = 1,
+            gooseCount = Define.GOOSE_PATTERN_COUNT
+        });
+        loader.bosses.Add(new Data.BossData
+        {
+            bossType = Define.BossType.Twin,
+            displayName = "쌍둥이 과녁",
+            prefabKey = "Target_Boss_Twin.prefab",
+            targetCount = 2,
+            phase2TargetCount = Define.TWIN_BOSS_PHASE2_TARGET_COUNT,
+            trapStickerCount = 1,
+            gooseCount = Define.GOOSE_PATTERN_COUNT
+        });
         return loader.MakeDict();
     }
 }

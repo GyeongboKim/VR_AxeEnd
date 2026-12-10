@@ -3,9 +3,12 @@ public static class Define
     public enum Scene
     {
         Unknown,
+        Init,
         Title,
         Lobby,
+        Loading,
         Game,
+        Test,
     }
 
     public enum Sound

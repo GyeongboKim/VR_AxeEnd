@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Prefabs_Axes
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Prefabs_Axes
+  m_GUID: a593ea721f0e8164180f3f91f70fd26f
+  m_SerializeEntries:
+  - m_GUID: 513648861cb4d5048870cd1906dc6f7d
+    m_Address: Weapon_WizardRightHand.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55c4b8a6e3196de449f4894d5a9f60a2
+    m_Address: Weapon_WizardLeftHand.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 572ddf61a847b8543ad26a31d87be62e
+    m_Address: Axe_Magnet.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6c9c69fa6dea8f44fa3c202c7ef90ac9
+    m_Address: Axe_Basic.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78b05797cdabd3842bfe5c2a32b09e72
+    m_Address: Axe_Big.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a81c359eb7fecda46af4546ef7d7200f
+    m_Address: Axe_DuckDoll.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b3d46678b0ff1d74daa54f04981cfa79
+    m_Address: Axe_Phantom.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cbea60c2d77388245867864a33db2ae9
+    m_Address: Axe_Siamese.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e59423c380eb7024ba7b1ab62a3b8e08
+    m_Address: Axe_Glass.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: db7ec4996a60201479d261dd5c1a8574, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 132f3907ff7d6874bac05dc252136dfb, type: 2}
+    - {fileID: 11400000, guid: 3ec0ffe3a86151147873064e42abae37, type: 2}

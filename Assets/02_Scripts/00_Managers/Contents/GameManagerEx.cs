@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class GameManagerEx
+public class GameManagerEx : Singleton<GameManagerEx>
 {
     const string PREFS_BOSS_CLEAR_UNLOCK_COUNT = "AXEND_BossClearUnlockCount";
 
@@ -22,15 +22,23 @@ public class GameManagerEx
 
     public Define.AxeType CurrentWeaponType { get; private set; } = Define.AxeType.Basic;
     public bool HasActiveWeapon { get; private set; }
+    public bool IsWeaponTimerRunning { get; private set; }
+    public bool IsWeaponTimerPaused { get; private set; }
+    public bool IsHoldingActiveWeapon { get; private set; }
     public bool IsUsingStorageWeapon { get; private set; }
     public int ActiveStorageIndex { get; private set; } = -1;
+
+    public bool IsBossPhase2 => IsPhase2Round(CurrentRound);
+    public int CurrentTwinTargetCount => GetEffectiveTwinTargetCount(CurrentRound);
 
     public int MaxAxeCount => AxeSlots.Count;
     public int RemainingAxes => _stageAxeQueue.Count;
     public int GlassAxeCount => CountAxesOfType(AxeSlots, Define.AxeType.Glass);
     public int RemainingGlassAxes => CountAxesOfType(_stageAxeQueue, Define.AxeType.Glass);
+    public bool HasBasicAxe => AxeSlots.Contains(Define.AxeType.Basic);
     public bool CanAddAxeSlot => AxeSlots.Count < Define.MAX_AXE_COUNT;
-    public bool CanAddStorageWeapon => AxeSlots.Count > 0 && StorageWeapons.Count < Define.MAX_STORAGE_COUNT;
+    public bool CanAddStorageWeapon => HasBasicAxe && StorageWeapons.Count < Define.MAX_STORAGE_COUNT;
+    public IReadOnlyList<Define.AxeType> StageAxeQueue => _stageAxeQueue;
 
     public int AllAxesBonusCardCount { get; private set; }
     public int AllAxesFlatBonus => AllAxesBonusCardCount * Define.ALL_AXES_BONUS_STEP;
@@ -65,11 +73,35 @@ public class GameManagerEx
     public event Action<Define.BossRelicType> OnBossRelicUnlocked;
     public event Action OnInventoryChanged;
     public event Action OnCopierSelectionRequired;
+    public event Action<Define.AxeType, bool> OnPenaltyAxeConsumed;
 
     readonly List<Define.AxeType> _stageAxeQueue = new List<Define.AxeType>();
     readonly HashSet<int> _usedStorageIndicesThisStage = new HashSet<int>();
-    readonly Dictionary<Define.TargetZone, Queue<int>> _twinHitsLeft = new Dictionary<Define.TargetZone, Queue<int>>();
-    readonly Dictionary<Define.TargetZone, Queue<int>> _twinHitsRight = new Dictionary<Define.TargetZone, Queue<int>>();
+    readonly List<Dictionary<Define.TargetZone, Queue<int>>> _twinHitsPerTarget = new List<Dictionary<Define.TargetZone, Queue<int>>>();
+    readonly List<Define.BossType> _bossCycleOrder = new List<Define.BossType>();
+
+    public struct RewardChoiceEntry
+    {
+        public Data.UpgradeCardData Card;
+        public Define.TargetZone TargetZone;
+
+        public string DisplayTitle
+        {
+            get
+            {
+                if (Card == null)
+                    return string.Empty;
+
+                return Card.category == Define.UpgradeCategory.ZoneUpgrade && TargetZone != Define.TargetZone.Miss
+                    ? Card.title.Replace("N구역", $"{(int)TargetZone}구역")
+                    : Card.title;
+            }
+        }
+    }
+
+    public static bool IsPhase2Round(int round) => round > 5;
+
+    public bool IsStorageWeaponUsedThisStage(int index) => _usedStorageIndicesThisStage.Contains(index);
 
     float _lastThrowTime = float.NegativeInfinity;
     float _stageElapsedTime;
@@ -98,6 +130,7 @@ public class GameManagerEx
             AxeSlots.Add(Define.AxeType.Basic);
 
         StorageWeapons.Clear();
+        BuildBossCycleOrder();
         OnInventoryChanged?.Invoke();
 
         StartStage(1, Define.StageType.Normal, Define.BossType.None, keepCurrentScore: false);
@@ -135,7 +168,7 @@ public class GameManagerEx
         _stageAxeQueue.Clear();
         _stageAxeQueue.AddRange(AxeSlots);
         _usedStorageIndicesThisStage.Clear();
-        ClearTwinHits();
+        ResetTwinHits(GetEffectiveTwinTargetCount(CurrentRound));
 
         RapidThrowComboCount = 0;
         _lastThrowTime = float.NegativeInfinity;
@@ -144,7 +177,7 @@ public class GameManagerEx
         TargetPullCountThisStage = 0;
 
         IsBlackoutActive = false;
-        _blackoutDelay = GetBlackoutDelay(CurrentBossType);
+        _blackoutDelay = GetEffectiveBlackoutDelay(CurrentBossType, CurrentRound);
         OnBlackoutStateChanged?.Invoke(false);
 
         IsUsingStorageWeapon = false;
@@ -172,7 +205,7 @@ public class GameManagerEx
             OnBlackoutStateChanged?.Invoke(true);
         }
 
-        if (!HasActiveWeapon)
+        if (!HasActiveWeapon || !IsWeaponTimerRunning || IsWeaponTimerPaused)
             return;
 
         if (RemainingTime <= 0f)
@@ -183,6 +216,25 @@ public class GameManagerEx
 
         if (RemainingTime <= 0f)
             HandleActiveWeaponTimeout();
+    }
+
+    public void NotifyWeaponGrabbed(Define.AxeType axeType)
+    {
+        if (State != Define.GameState.Playing || !HasActiveWeapon)
+            return;
+
+        IsHoldingActiveWeapon = true;
+        IsWeaponTimerRunning = true;
+    }
+
+    public void NotifyWeaponDroppedWithoutThrow()
+    {
+        IsHoldingActiveWeapon = false;
+    }
+
+    public void SetWeaponTimerPaused(bool paused)
+    {
+        IsWeaponTimerPaused = paused;
     }
 
     public bool CanEquipStorageWeapon(int storageIndex)
@@ -212,6 +264,9 @@ public class GameManagerEx
 
         MaxTime = GetWeaponTimeLimit(CurrentWeaponType);
         RemainingTime = MaxTime;
+        IsWeaponTimerRunning = false;
+        IsHoldingActiveWeapon = false;
+        IsWeaponTimerPaused = false;
 
         OnTimeChanged?.Invoke(RemainingTime, MaxTime);
         OnActiveWeaponChanged?.Invoke(CurrentWeaponType, true);
@@ -235,9 +290,13 @@ public class GameManagerEx
         TargetZoneRuntimeData centerSpec = GetZoneSpec(Define.TargetZone.Zone1);
         int centerBase = centerSpec != null ? centerSpec.BaseScore : 50;
 
-        float score = zoneSpec != null
-            ? zoneSpec.GetEffectiveBaseScore(centerBase) * zoneSpec.ScoreMultiplier
-            : 0f;
+        int baseWithStickers = zoneSpec != null ? zoneSpec.GetEffectiveBaseScore(centerBase) : 0;
+        if (hitGoldenSticker)
+            baseWithStickers += Define.GOLDEN_STICKER_SCORE;
+        if (hitTrapSticker)
+            baseWithStickers += Define.TRAP_STICKER_SCORE;
+
+        float score = baseWithStickers * (zoneSpec != null ? zoneSpec.ScoreMultiplier : 1.0f);
 
         if (zone == Define.TargetZone.Zone1 && ActiveRelics.Contains(Define.BossRelicType.PerfectReflector))
         {
@@ -260,12 +319,6 @@ public class GameManagerEx
             score *= (1.0f + comboBonus);
         }
 
-        if (hitGoldenSticker)
-            score += Define.GOLDEN_STICKER_SCORE;
-
-        if (hitTrapSticker)
-            score += Define.TRAP_STICKER_SCORE;
-
         return Mathf.RoundToInt(score);
     }
 
@@ -276,33 +329,45 @@ public class GameManagerEx
 
         CurrentScore = Mathf.Max(0, CurrentScore + delta);
         OnScoreChanged?.Invoke(CurrentScore, TargetScore);
+
+        if (State == Define.GameState.Playing && TargetScore > 0 && CurrentScore >= TargetScore)
+            CompleteStage();
     }
 
     /// <summary>
-    /// Twin Boss 1:1 matching settlement: scores only 1:1 matched pairs stuck in the same zone on both targets.
+    /// Twin Boss matching settlement: Phase 1 (2 targets, 1:1) and Phase 2 (3 targets, 1:1:1).
     /// </summary>
     public void RegisterTwinHit(int targetIndex, Define.TargetZone zone, int hitScore)
     {
         if (State != Define.GameState.Playing || zone == Define.TargetZone.Miss)
             return;
 
-        Dictionary<Define.TargetZone, Queue<int>> ownMap = targetIndex == 0 ? _twinHitsLeft : _twinHitsRight;
-        Dictionary<Define.TargetZone, Queue<int>> otherMap = targetIndex == 0 ? _twinHitsRight : _twinHitsLeft;
+        if (_twinHitsPerTarget.Count == 0)
+            ResetTwinHits(GetEffectiveTwinTargetCount(CurrentRound));
 
-        if (otherMap.TryGetValue(zone, out Queue<int> otherQueue) && otherQueue.Count > 0)
-        {
-            int pairedScore = otherQueue.Dequeue();
-            AddScore(hitScore + pairedScore);
+        if (targetIndex < 0 || targetIndex >= _twinHitsPerTarget.Count)
             return;
-        }
 
-        if (!ownMap.TryGetValue(zone, out Queue<int> ownQueue))
+        Dictionary<Define.TargetZone, Queue<int>> targetMap = _twinHitsPerTarget[targetIndex];
+        if (!targetMap.TryGetValue(zone, out Queue<int> ownQueue))
         {
             ownQueue = new Queue<int>();
-            ownMap[zone] = ownQueue;
+            targetMap[zone] = ownQueue;
         }
 
         ownQueue.Enqueue(hitScore);
+
+        for (int i = 0; i < _twinHitsPerTarget.Count; i++)
+        {
+            if (!_twinHitsPerTarget[i].TryGetValue(zone, out Queue<int> q) || q.Count == 0)
+                return;
+        }
+
+        int totalMatchedScore = 0;
+        for (int i = 0; i < _twinHitsPerTarget.Count; i++)
+            totalMatchedScore += _twinHitsPerTarget[i][zone].Dequeue();
+
+        AddScore(totalMatchedScore);
     }
 
     public void RegisterTargetPullByWizardLeftHand()
@@ -329,7 +394,14 @@ public class GameManagerEx
 
         // DuckDoll allows infinite throws while its 7s fixed timer is active.
         if (IsUsingStorageWeapon && axeType == Define.AxeType.DuckDoll)
+        {
+            IsHoldingActiveWeapon = false;
+            IsWeaponTimerRunning = true;
             return;
+        }
+
+        IsWeaponTimerRunning = false;
+        IsHoldingActiveWeapon = false;
 
         if (IsUsingStorageWeapon)
         {
@@ -363,20 +435,38 @@ public class GameManagerEx
         if (State != Define.GameState.Playing)
             return;
 
+        if (IsUsingStorageWeapon && HasActiveWeapon)
+        {
+            Define.AxeType penalized = CurrentWeaponType;
+            IsWeaponTimerRunning = false;
+            IsHoldingActiveWeapon = false;
+            IsWeaponTimerPaused = false;
+            FinishStorageWeaponAndAdvance();
+            OnPenaltyAxeConsumed?.Invoke(penalized, false);
+
+            if (!HasActiveWeapon && _inFlightWeaponCount == 0)
+                EvaluateStageEnd();
+            return;
+        }
+
         if (_stageAxeQueue.Count > 0)
         {
-            _stageAxeQueue.RemoveAt(_stageAxeQueue.Count - 1);
-            OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+            Define.AxeType penalized = _stageAxeQueue[0];
+            _stageAxeQueue.RemoveAt(0);
 
-            if (!IsUsingStorageWeapon && _stageAxeQueue.Count == 0)
+            bool brokeGlass = false;
+            if (penalized == Define.AxeType.Glass)
             {
-                HasActiveWeapon = false;
-                RemainingTime = 0f;
-                OnTimeChanged?.Invoke(0f, MaxTime);
-
-                if (_inFlightWeaponCount == 0)
-                    EvaluateStageEnd();
+                BreakGlassAxe();
+                brokeGlass = true;
             }
+
+            OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+            EquipNextQueuedAxe();
+            OnPenaltyAxeConsumed?.Invoke(penalized, brokeGlass);
+
+            if (!HasActiveWeapon && _inFlightWeaponCount == 0)
+                EvaluateStageEnd();
         }
     }
 
@@ -395,6 +485,10 @@ public class GameManagerEx
     {
         if (State != Define.GameState.Playing)
             return;
+
+        IsWeaponTimerRunning = false;
+        IsHoldingActiveWeapon = false;
+        IsWeaponTimerPaused = false;
 
         if (CurrentStageType == Define.StageType.Boss)
         {
@@ -512,6 +606,28 @@ public class GameManagerEx
         return GetUnlockedBossRelicCards();
     }
 
+    public List<RewardChoiceEntry> GetRewardChoiceEntries(Define.StageType stageType, int count = Define.REWARD_CHOICE_COUNT)
+    {
+        List<Data.UpgradeCardData> selected = GetRewardChoices(stageType, count);
+        List<RewardChoiceEntry> entries = new List<RewardChoiceEntry>(selected.Count);
+
+        for (int i = 0; i < selected.Count; i++)
+        {
+            Data.UpgradeCardData card = selected[i];
+            Define.TargetZone targetZone = card != null && card.category == Define.UpgradeCategory.ZoneUpgrade
+                ? (Define.TargetZone)UnityEngine.Random.Range(1, Define.TARGET_ZONE_COUNT + 1)
+                : Define.TargetZone.Miss;
+
+            entries.Add(new RewardChoiceEntry
+            {
+                Card = card,
+                TargetZone = targetZone
+            });
+        }
+
+        return entries;
+    }
+
     public List<Data.UpgradeCardData> GetRewardChoices(Define.StageType stageType, int count = Define.REWARD_CHOICE_COUNT)
     {
         List<Data.UpgradeCardData> pool = stageType == Define.StageType.Boss
@@ -599,6 +715,14 @@ public class GameManagerEx
         return ZoneSpecs[idx];
     }
 
+    public void EnsureMetaUnlocksLoaded()
+    {
+        if (Managers.Data != null && !Managers.Data.IsInitialized)
+            Managers.Data.Init();
+
+        RefreshUnlockedBossRelics();
+    }
+
     public void ResetMetaUnlocks()
     {
         PlayerPrefs.DeleteKey(PREFS_BOSS_CLEAR_UNLOCK_COUNT);
@@ -616,11 +740,15 @@ public class GameManagerEx
         RapidThrowComboCount = 0;
         IsBlackoutActive = false;
         HasActiveWeapon = false;
+        IsWeaponTimerRunning = false;
+        IsWeaponTimerPaused = false;
+        IsHoldingActiveWeapon = false;
         IsUsingStorageWeapon = false;
         ActiveStorageIndex = -1;
         _inFlightWeaponCount = 0;
         _stageAxeQueue.Clear();
         _usedStorageIndicesThisStage.Clear();
+        _bossCycleOrder.Clear();
         ClearTwinHits();
     }
 
@@ -773,7 +901,7 @@ public class GameManagerEx
 
         int removeIndex = AxeSlots.IndexOf(Define.AxeType.Basic);
         if (removeIndex < 0)
-            removeIndex = AxeSlots.Count - 1;
+            return false;
 
         AxeSlots.RemoveAt(removeIndex);
         StorageWeapons.Add(replacementWeapon);
@@ -862,6 +990,10 @@ public class GameManagerEx
 
     void EquipNextQueuedAxe()
     {
+        IsWeaponTimerRunning = false;
+        IsHoldingActiveWeapon = false;
+        IsWeaponTimerPaused = false;
+
         if (_stageAxeQueue.Count > 0)
         {
             CurrentWeaponType = _stageAxeQueue[0];
@@ -905,6 +1037,9 @@ public class GameManagerEx
 
     void TriggerGameOver(string reason)
     {
+        IsWeaponTimerRunning = false;
+        IsHoldingActiveWeapon = false;
+        IsWeaponTimerPaused = false;
         SetState(Define.GameState.GameOver);
         OnGameOver?.Invoke(reason);
     }
@@ -954,15 +1089,82 @@ public class GameManagerEx
         return axeType == Define.AxeType.WizardRightHand || axeType == Define.AxeType.WizardLeftHand;
     }
 
-    float GetBlackoutDelay(Define.BossType bossType)
+    public float GetEffectiveBlackoutDelay(Define.BossType bossType, int round)
     {
         if (bossType != Define.BossType.Blackout)
             return 0f;
 
-        if (Managers.Data != null && Managers.Data.BossDict.TryGetValue(bossType, out Data.BossData bossData) && bossData.blackoutDelay > 0f)
-            return bossData.blackoutDelay;
+        bool phase2 = IsPhase2Round(round);
+        if (Managers.Data != null && Managers.Data.BossDict.TryGetValue(bossType, out Data.BossData bossData))
+        {
+            float val = phase2 ? bossData.phase2BlackoutDelay : bossData.blackoutDelay;
+            if (val > 0f)
+                return val;
+        }
 
-        return Define.BLACKOUT_BOSS_DELAY;
+        return phase2 ? Define.BLACKOUT_BOSS_PHASE2_DELAY : Define.BLACKOUT_BOSS_DELAY;
+    }
+
+    public int GetEffectiveTwinTargetCount(int round)
+    {
+        bool phase2 = IsPhase2Round(round);
+        if (Managers.Data != null && Managers.Data.BossDict.TryGetValue(Define.BossType.Twin, out Data.BossData bossData))
+        {
+            int count = phase2 ? bossData.phase2TargetCount : bossData.targetCount;
+            if (count >= 2)
+                return count;
+        }
+
+        return phase2 ? Define.TWIN_BOSS_PHASE2_TARGET_COUNT : 2;
+    }
+
+    public void GetEffectiveMirrorCycle(int round, out float interval, out float telegraph)
+    {
+        bool phase2 = IsPhase2Round(round);
+        if (Managers.Data != null && Managers.Data.BossDict.TryGetValue(Define.BossType.Mirror, out Data.BossData bossData))
+        {
+            float rawInterval = phase2 ? bossData.phase2GimmickInterval : bossData.gimmickInterval;
+            float rawTelegraph = phase2 ? bossData.phase2TelegraphDuration : bossData.telegraphDuration;
+            if (rawInterval > 0f)
+            {
+                interval = rawInterval;
+                telegraph = Mathf.Max(0f, rawTelegraph);
+                return;
+            }
+        }
+
+        interval = phase2 ? Define.MIRROR_BOSS_PHASE2_CYCLE_INTERVAL : Define.MIRROR_BOSS_CYCLE_INTERVAL;
+        telegraph = phase2 ? Define.MIRROR_BOSS_PHASE2_TELEGRAPH_TIME : Define.MIRROR_BOSS_TELEGRAPH_TIME;
+    }
+
+    public float GetEffectiveCrabSpeedMultiplier(int round)
+    {
+        bool phase2 = IsPhase2Round(round);
+        if (phase2 && Managers.Data != null && Managers.Data.BossDict.TryGetValue(Define.BossType.Crab, out Data.BossData bossData))
+        {
+            if (bossData.phase2MoveSpeedMultiplier > 0f)
+                return bossData.phase2MoveSpeedMultiplier;
+        }
+
+        return phase2 ? Define.CRAB_BOSS_PHASE2_SPEED_MULTIPLIER : 1.0f;
+    }
+
+    public float GetEffectiveTiltAngle(int round)
+    {
+        bool phase2 = IsPhase2Round(round);
+        if (Managers.Data != null && Managers.Data.BossDict.TryGetValue(Define.BossType.Tilted, out Data.BossData bossData))
+        {
+            float angle = phase2 ? bossData.phase2TiltAngle : bossData.tiltAngle;
+            if (angle > 0f)
+                return angle;
+        }
+
+        return phase2 ? Define.TILTED_BOSS_PHASE2_ANGLE : Define.TILTED_BOSS_ANGLE;
+    }
+
+    float GetBlackoutDelay(Define.BossType bossType)
+    {
+        return GetEffectiveBlackoutDelay(bossType, CurrentRound);
     }
 
     Data.StageData FindStageData(int round, Define.StageType stageType, Define.BossType bossType)
@@ -985,9 +1187,11 @@ public class GameManagerEx
         return null;
     }
 
-    Define.BossType ChooseBossTypeForRound(int round)
+    void BuildBossCycleOrder()
     {
-        Define.BossType[] cycle =
+        _bossCycleOrder.Clear();
+
+        Define.BossType[] pool =
         {
             Define.BossType.Mirror,
             Define.BossType.Crab,
@@ -996,7 +1200,28 @@ public class GameManagerEx
             Define.BossType.Twin
         };
 
-        return cycle[(Mathf.Max(1, round) - 1) % cycle.Length];
+        int blocks = Mathf.CeilToInt(Define.TOTAL_ROUNDS / (float)pool.Length);
+        for (int b = 0; b < blocks; b++)
+        {
+            List<Define.BossType> bag = new List<Define.BossType>(pool);
+            for (int i = bag.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                Define.BossType temp = bag[i];
+                bag[i] = bag[j];
+                bag[j] = temp;
+            }
+            _bossCycleOrder.AddRange(bag);
+        }
+    }
+
+    Define.BossType ChooseBossTypeForRound(int round)
+    {
+        if (_bossCycleOrder.Count < Define.TOTAL_ROUNDS)
+            BuildBossCycleOrder();
+
+        int index = Mathf.Clamp(round - 1, 0, _bossCycleOrder.Count - 1);
+        return _bossCycleOrder[index];
     }
 
     Define.BossCommonPattern ChooseRandomCommonPattern()
@@ -1014,10 +1239,18 @@ public class GameManagerEx
         return 180 + (round - 1) * 260;
     }
 
+    void ResetTwinHits(int targetCount)
+    {
+        _twinHitsPerTarget.Clear();
+        int count = Mathf.Max(2, targetCount);
+        for (int i = 0; i < count; i++)
+            _twinHitsPerTarget.Add(new Dictionary<Define.TargetZone, Queue<int>>());
+    }
+
     void ClearTwinHits()
     {
-        _twinHitsLeft.Clear();
-        _twinHitsRight.Clear();
+        for (int i = 0; i < _twinHitsPerTarget.Count; i++)
+            _twinHitsPerTarget[i].Clear();
     }
 
     static int CountAxesOfType(List<Define.AxeType> list, Define.AxeType target)

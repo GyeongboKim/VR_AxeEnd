@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-public class SoundManager
+public class SoundManager : Singleton<SoundManager>
 {
     const int SPATIAL_POOL_SIZE = 8;
+    const string PREFS_BGM_VOLUME = "AXEND_BgmVolume";
+    const string PREFS_SFX_VOLUME = "AXEND_EffectVolume";
 
     readonly AudioSource[] _audioSources = new AudioSource[(int)Define.Sound.MaxCount];
     readonly List<AudioSource> _spatialSources = new List<AudioSource>();
@@ -20,6 +22,9 @@ public class SoundManager
     {
         if (_soundRoot != null)
             return;
+
+        BgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PREFS_BGM_VOLUME, 0.8f));
+        EffectVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PREFS_SFX_VOLUME, 0.8f));
 
         _soundRoot = GameObject.Find("@Sound");
         if (_soundRoot == null)
@@ -43,7 +48,10 @@ public class SoundManager
         }
 
         if (_audioSources[(int)Define.Sound.Bgm] != null)
+        {
             _audioSources[(int)Define.Sound.Bgm].loop = true;
+            _audioSources[(int)Define.Sound.Bgm].volume = BgmVolume;
+        }
 
         _spatialSources.Clear();
         for (int i = 0; i < SPATIAL_POOL_SIZE; i++)
@@ -152,12 +160,16 @@ public class SoundManager
         if (type == Define.Sound.Bgm)
         {
             BgmVolume = clamped;
+            PlayerPrefs.SetFloat(PREFS_BGM_VOLUME, clamped);
+            PlayerPrefs.Save();
             if (_audioSources[(int)Define.Sound.Bgm] != null)
                 _audioSources[(int)Define.Sound.Bgm].volume = clamped;
         }
         else
         {
             EffectVolume = clamped;
+            PlayerPrefs.SetFloat(PREFS_SFX_VOLUME, clamped);
+            PlayerPrefs.Save();
             if (_audioSources[(int)Define.Sound.Effect] != null)
                 _audioSources[(int)Define.Sound.Effect].volume = clamped;
         }

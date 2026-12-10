@@ -1,0 +1,149 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Sprites_Icons
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Sprites_Icons
+  m_GUID: 9bde0b4547cfe1f499d12bf996f49da6
+  m_SerializeEntries:
+  - m_GUID: 0ee8a508d7080c44cb75c38c6001457e
+    m_Address: Icon_shield-reflect.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a9182f4ae691b64680dd2f48487e886
+    m_Address: Icon_plain-circle.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2579a0b8d94afbd4aa7675b06ea95b8f
+    m_Address: Icon_mirror-mirror.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 25e6e931d1e835248bf697aa69e9b0c7
+    m_Address: Icon_two-shadows.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 284be5d3881ad1f4d981026afb4bf6b6
+    m_Address: Icon_double-shot.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d69b652aadb7c54ba82507b333a0ea2
+    m_Address: Icon_wood-axe.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46afc71716d92b54196f3eead2a043f7
+    m_Address: Icon_magic-palm.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5977ae35738795046a5b339ea1f68ba4
+    m_Address: Icon_star-medal.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5a93f543ad6f9d34d83aff0973ddc89f
+    m_Address: Icon_crab-claw.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5ea356c164bb6fb4e975daa85a58a1fe
+    m_Address: Icon_anvil-impact.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60b697ff256325445ac4e6174d92e8c5
+    m_Address: Icon_bullseye.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65a986f54fe46df4991b77ee552687f9
+    m_Address: Icon_shadow-grasp.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6c58cba1b58cd3d48928dadca03fa444
+    m_Address: Icon_magnet.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7403827cf9517ea4cbbb4843f26d4d2c
+    m_Address: Icon_rubber-duck.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 745c7a3252ebbeb4eb8e416ef7820ac0
+    m_Address: Icon_sprint.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 948c7ed96b2108e40aa9b5f680ef9677
+    m_Address: Icon_copy.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a9cd7beda8c40b428f418d3c28e9955
+    m_Address: Icon_battle-axe.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac7033d82f77666458b4b8b610d2ee2d
+    m_Address: Icon_expand.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9d5ccae7df348e429873b57d576b21d
+    m_Address: Icon_shattered-glass.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e5869e41e29a89e4cbaa21b7b6ffe239
+    m_Address: Icon_upgrade.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f53dfa396b4910749a98f4053ba80c60
+    m_Address: Icon_double-axe.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: db7ec4996a60201479d261dd5c1a8574, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: a849ce5cde2892a4ba8e4cbbb531e68e, type: 2}
+    - {fileID: 11400000, guid: 2f86c623b51d5b8448e21db2925bf336, type: 2}

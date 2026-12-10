@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ObjectManager
+public class ObjectManager : Singleton<ObjectManager>
 {
     public VRPlayerRig PlayerRig { get; private set; }
     public TargetBase CurrentTarget { get; private set; }
@@ -27,13 +27,29 @@ public class ObjectManager
         if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out axeData) && !string.IsNullOrEmpty(axeData.prefabKey))
             prefabKey = axeData.prefabKey;
 
-        GameObject go = Managers.Resource.Instantiate(prefabKey, position, rotation, parent, pooling: true);
+        GameObject go = Managers.Resource.Load<GameObject>(prefabKey) != null
+            ? Managers.Resource.Instantiate(prefabKey, position, rotation, parent, pooling: true)
+            : null;
+
+        if (go == null && prefabKey != "Axe_Basic.prefab" && Managers.Resource.Load<GameObject>("Axe_Basic.prefab") != null)
+            go = Managers.Resource.Instantiate("Axe_Basic.prefab", position, rotation, parent, pooling: true);
+
         if (go == null)
             return null;
 
         AxeBase axe = Utils.GetOrAddComponent<AxeBase>(go);
         axe.Init();
-        axe.SetInfo(axeData);
+        if (axeData != null)
+            axe.SetInfo(axeData);
+        else
+            axe.SetAxeTypeFallback(axeType);
+
+        foreach (AxeBase existing in ActiveAxes)
+        {
+            if (existing != null && existing != axe)
+                axe.IgnoreCollisionsWith(existing);
+        }
+
         ActiveAxes.Add(axe);
         return axe;
     }
@@ -45,6 +61,15 @@ public class ObjectManager
 
         ActiveAxes.Remove(axe);
         Managers.Resource.Destroy(axe.gameObject);
+    }
+
+    public void ClearAxes()
+    {
+        List<AxeBase> axesToRemove = new List<AxeBase>(ActiveAxes);
+        for (int i = 0; i < axesToRemove.Count; i++)
+            DespawnAxe(axesToRemove[i]);
+
+        ActiveAxes.Clear();
     }
 
     public T SpawnTarget<T>(string prefabKey, Vector3 position, Quaternion rotation) where T : TargetBase

@@ -1,110 +1,117 @@
 using UnityEngine;
 
-public class Managers : MonoBehaviour
+public class Managers : SingletonWithMono<Managers>
 {
-    static Managers s_instance;
-    static bool s_init = false;
-    static bool s_isQuitting = false;
-
-    public static bool IsQuitting { get { return s_isQuitting; } }
+    public static bool IsQuitting => IsApplicationQuitting();
 
     #region Contents
-    readonly GameManagerEx _game = new GameManagerEx();
-    readonly ObjectManager _object = new ObjectManager();
-    readonly PoolManager _pool = new PoolManager();
-
-    public static GameManagerEx Game { get { return Instance?._game; } }
-    public static ObjectManager Object { get { return Instance?._object; } }
-    public static PoolManager Pool { get { return Instance?._pool; } }
-    #endregion
-
-    #region Core
-    readonly DataManager _data = new DataManager();
-    readonly ResourceManager _resource = new ResourceManager();
-    readonly SceneManagerEx _scene = new SceneManagerEx();
-    readonly SoundManager _sound = new SoundManager();
-    readonly UIManager _ui = new UIManager();
-
-    public static DataManager Data { get { return Instance?._data; } }
-    public static ResourceManager Resource { get { return Instance?._resource; } }
-    public static SceneManagerEx Scene { get { return Instance?._scene; } }
-    public static SoundManager Sound { get { return Instance?._sound; } }
-    public static UIManager UI { get { return Instance?._ui; } }
-    #endregion
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics()
-    {
-        s_instance = null;
-        s_init = false;
-        s_isQuitting = false;
-    }
-
-    public static Managers Instance
+    public static GameManagerEx Game
     {
         get
         {
-            if (s_isQuitting)
-                return null;
-
-            Init();
-            return s_instance;
+            EnsureMonoDriver();
+            return GameManagerEx.Instance;
         }
     }
 
-    static void Init()
+    public static ObjectManager Object
     {
-        if (s_init || s_isQuitting)
-            return;
-
-        s_init = true;
-
-        GameObject go = GameObject.Find("@Managers");
-        if (go == null)
+        get
         {
-            go = new GameObject { name = "@Managers" };
-            go.AddComponent<Managers>();
+            EnsureMonoDriver();
+            return ObjectManager.Instance;
         }
-
-        if (Application.isPlaying)
-            DontDestroyOnLoad(go);
-
-        s_instance = go.GetComponent<Managers>();
-        s_instance._sound.Init();
-        s_instance._pool.Init();
     }
 
-    void Awake()
+    public static PoolManager Pool
     {
-        if (s_instance == null && !s_isQuitting)
+        get
         {
-            Init();
+            EnsureMonoDriver();
+            return PoolManager.Instance;
         }
-        else if (s_instance != null && s_instance != this)
+    }
+    #endregion
+
+    #region Core
+    public static DataManager Data
+    {
+        get
         {
-            Destroy(gameObject);
+            EnsureMonoDriver();
+            return DataManager.Instance;
+        }
+    }
+
+    public static ResourceManager Resource
+    {
+        get
+        {
+            EnsureMonoDriver();
+            return ResourceManager.Instance;
+        }
+    }
+
+    public static SceneManagerEx Scene
+    {
+        get
+        {
+            EnsureMonoDriver();
+            return SceneManagerEx.Instance;
+        }
+    }
+
+    public static SoundManager Sound
+    {
+        get
+        {
+            EnsureMonoDriver();
+            return SoundManager.Instance;
+        }
+    }
+
+    public static UIManager UI
+    {
+        get
+        {
+            EnsureMonoDriver();
+            return UIManager.Instance;
+        }
+    }
+    #endregion
+
+    static void EnsureMonoDriver()
+    {
+        if (Application.isPlaying && !IsQuitting && !IsInited())
+            _ = Instance;
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        if (Instance == this)
+        {
+            gameObject.name = "@Managers";
+            SoundManager.Instance?.Init();
+            PoolManager.Instance?.Init();
         }
     }
 
     void Update()
     {
-        _game.OnUpdate(Time.deltaTime);
-    }
-
-    void OnApplicationQuit()
-    {
-        s_isQuitting = true;
+        if (GameScene.ShouldUpdateGameLoop)
+            GameManagerEx.Instance?.OnUpdate(Time.deltaTime);
     }
 
     public static void Clear()
     {
-        if (s_instance == null)
+        if (IsQuitting)
             return;
 
-        s_instance._sound.Clear();
-        s_instance._scene.Clear();
-        s_instance._ui.Clear();
-        s_instance._object.Clear();
-        s_instance._pool.Clear();
+        SoundManager.Instance?.Clear();
+        SceneManagerEx.Instance?.Clear();
+        UIManager.Instance?.Clear();
+        ObjectManager.Instance?.Clear();
+        PoolManager.Instance?.Clear();
     }
 }
