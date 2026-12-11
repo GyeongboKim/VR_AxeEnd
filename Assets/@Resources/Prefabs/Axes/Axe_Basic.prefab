@@ -74,12 +74,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02d6daf1c180c9540b01f60d142ee112, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AxeBase
-  _siameseBladePointA: {fileID: 0}
-  _siameseBladePointB: {fileID: 0}
   _embedDepth: 0.04
   _maxFlightSeconds: 3.5
   _fallOutY: -5
   _boundaryTouchPadding: 0.015
+  _reflectedHeadHitRadius: 0.22
+  _stickWobbleDuration: 0.12
+  _stickWobbleDegrees: 5.5
 --- !u!65 &3263032260659432291
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -99,8 +100,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.1742543, y: 0.44, z: 0.06}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.06, y: 0.44000003, z: 0.17425433}
+  m_Center: {x: 0, y: -0.000000014901161, z: 0}
 --- !u!1 &5783933543597062136
 GameObject:
   m_ObjectHideFlags: 0
@@ -159,19 +160,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.06677884
+      value: -0.0000000037252903
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.03680967
+      value: -0.036809698
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.0000000043880553
+      value: -0.066778846
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalRotation.x
@@ -179,11 +180,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: 4dc11744729788d4bb4278e5dad2b5b5, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

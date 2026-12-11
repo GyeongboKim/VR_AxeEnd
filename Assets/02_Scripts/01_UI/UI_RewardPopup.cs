@@ -92,18 +92,37 @@ public class UI_RewardPopup : UI_Popup
         if (Managers.Game == null)
             return;
 
-        bool isBoss = Managers.Game.CurrentStageType == Define.StageType.Boss;
+        Define.StageType rewardPoolType = Managers.Game.PeekPendingRewardPoolType();
+        bool isBossRelicPick = rewardPoolType == Define.StageType.Boss;
+        bool isBossBonusNormalPick = Managers.Game.CurrentStageType == Define.StageType.Boss && !isBossRelicPick;
+        int bonusTotal = Managers.Game.CurrentBossBonusNormalTotal;
+        int bonusStep = Mathf.Clamp(Managers.Game.CurrentBossBonusNormalPicked + 1, 1, Mathf.Max(1, bonusTotal));
+
         TMP_Text header = GetText((int)Texts.HeaderText);
         TMP_Text subHeader = GetText((int)Texts.SubHeaderText);
 
-        if (header != null)
-            header.text = isBoss ? "보스 처치! 보스 유물 선택" : "스테이지 클리어! 강화 카드 선택";
-        if (subHeader != null)
-            subHeader.text = isBoss
-                ? "모든 구역 기본 점수 +10점 영구 증가! 유물 1종을 선택하세요."
-                : "아래 3가지 강화 중 1가지를 선택하세요.";
+        if (isBossRelicPick)
+        {
+            if (header != null) header.text = "보스 처치! 보스 유물 선택";
+            if (subHeader != null)
+            {
+                subHeader.text = bonusTotal > 0
+                    ? $"모든 구역 기본 점수 +10점! 유물 1종 선택 후 추가 보상 카드 {bonusTotal}장 선택"
+                    : "모든 구역 기본 점수 +10점 영구 증가! 유물 1종을 선택하세요.";
+            }
+        }
+        else if (isBossBonusNormalPick)
+        {
+            if (header != null) header.text = $"보스 추가 보상! ({bonusStep} / {bonusTotal})";
+            if (subHeader != null) subHeader.text = "보스 처치 보너스! 아래 3가지 카드 중 1장을 선택하세요.";
+        }
+        else
+        {
+            if (header != null) header.text = "스테이지 클리어! 보상 카드 선택";
+            if (subHeader != null) subHeader.text = "아래 3가지 카드 중 1장을 선택하세요.";
+        }
 
-        _currentChoices.AddRange(Managers.Game.GetRewardChoiceEntries(Managers.Game.CurrentStageType, Define.REWARD_CHOICE_COUNT));
+        _currentChoices.AddRange(Managers.Game.GetRewardChoiceEntries(rewardPoolType, Define.REWARD_CHOICE_COUNT));
 
         for (int i = 0; i < Define.REWARD_CHOICE_COUNT; i++)
         {
@@ -117,13 +136,19 @@ public class UI_RewardPopup : UI_Popup
             {
                 GameManagerEx.RewardChoiceEntry entry = _currentChoices[i];
                 if (btn != null) btn.gameObject.SetActive(true);
-                if (cat != null) cat.text = GetCategoryLabel(entry.Card.category);
+                if (cat != null)
+                {
+                    cat.text = GameManagerEx.GetCardSubCategoryLabel(entry.Card);
+                    cat.color = GetCategoryColor(entry.Card);
+                }
                 if (title != null) title.text = entry.DisplayTitle;
-                if (desc != null) desc.text = entry.Card.description;
+                if (desc != null) desc.text = entry.DisplayDescription;
 
                 if (iconImg != null)
                 {
                     Sprite sp = Managers.Resource != null ? Managers.Resource.Load<Sprite>(entry.Card.iconKey) : null;
+                    if (sp == null && Managers.Resource != null)
+                        sp = Managers.Resource.Load<Sprite>("Icon_anvil-impact.sprite");
                     iconImg.sprite = sp;
                     iconImg.enabled = sp != null;
                 }
@@ -145,7 +170,7 @@ public class UI_RewardPopup : UI_Popup
             if (index >= 0 && index < _copierCandidates.Count)
             {
                 _copierCandidates[index].ApplyAction?.Invoke();
-                FinishAndAdvance();
+                ProceedAfterRewardPick();
             }
             return;
         }
@@ -159,7 +184,7 @@ public class UI_RewardPopup : UI_Popup
         if (Managers.Game.PendingCopierSelection && ShowCopierCandidates())
             return;
 
-        FinishAndAdvance();
+        ProceedAfterRewardPick();
     }
 
     bool ShowCopierCandidates()
@@ -175,7 +200,7 @@ public class UI_RewardPopup : UI_Popup
                 _copierCandidates.Add(new CopierCandidate
                 {
                     CategoryLabel = "도끼 복제",
-                    Title = $"{axeType} 복제",
+                    Title = $"{GetWeaponDisplayName(axeType)} 복제",
                     Description = "선택한 도끼를 슬롯에 1개 복제합니다.",
                     ApplyAction = () => Managers.Game.CopyAxeSlot(slotIdx)
                 });
@@ -191,7 +216,7 @@ public class UI_RewardPopup : UI_Popup
                 _copierCandidates.Add(new CopierCandidate
                 {
                     CategoryLabel = "보관함 복제",
-                    Title = $"{weaponType} 복제",
+                    Title = $"{GetWeaponDisplayName(weaponType)} 복제",
                     Description = "선택한 교체 무기를 보관함에 1개 복제합니다.",
                     ApplyAction = () => Managers.Game.CopyStorageWeapon(storageIdx)
                 });
@@ -209,7 +234,7 @@ public class UI_RewardPopup : UI_Popup
             _copierCandidates.Add(new CopierCandidate
             {
                 CategoryLabel = "유물 복제",
-                Title = $"{captured} 복제",
+                Title = $"{GetRelicDisplayName(captured)} 복제",
                 Description = "보유 중인 보스 유물 효과를 중첩 복제합니다.",
                 ApplyAction = () => Managers.Game.CopyBossRelic(captured)
             });
@@ -249,21 +274,65 @@ public class UI_RewardPopup : UI_Popup
         return true;
     }
 
+    void ProceedAfterRewardPick()
+    {
+        if (Managers.Game != null && Managers.Game.ConsumePendingRewardPick())
+        {
+            RefreshChoices();
+            return;
+        }
+
+        FinishAndAdvance();
+    }
+
     void FinishAndAdvance()
     {
         ClosePopupUI();
         Managers.Game.AdvanceToNextStage();
     }
 
-    static string GetCategoryLabel(Define.UpgradeCategory category)
+    static Color GetCategoryColor(Data.UpgradeCardData card)
     {
-        switch (category)
+        if (card == null)
+            return Color.white;
+
+        switch (card.category)
         {
-            case Define.UpgradeCategory.ZoneUpgrade: return "과녁 구역 강화";
-            case Define.UpgradeCategory.AxeUpgrade: return "도끼 / 무기 강화";
-            case Define.UpgradeCategory.BossRelic: return "보스 유물";
-            default: return category.ToString();
+            case Define.UpgradeCategory.ZoneUpgrade:
+                return new Color(1f, 0.86f, 0.42f);
+            case Define.UpgradeCategory.BossRelic:
+                return new Color(0.86f, 0.56f, 1f);
+            case Define.UpgradeCategory.AxeUpgrade:
+                if (card.isReplacement)
+                    return new Color(0.42f, 0.88f, 1f);
+                if (card.axeUpgradeType == Define.AxeUpgradeType.AllAxesBonusPlus10)
+                    return new Color(1f, 0.62f, 0.38f);
+                return new Color(0.55f, 1f, 0.62f);
+            default:
+                return Color.white;
         }
+    }
+
+    static string GetWeaponDisplayName(Define.AxeType axeType)
+    {
+        if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out Data.AxeData data) && !string.IsNullOrEmpty(data.displayName))
+            return data.displayName;
+
+        return axeType.ToString();
+    }
+
+    static string GetRelicDisplayName(Define.BossRelicType relicType)
+    {
+        if (Managers.Data != null)
+        {
+            foreach (Data.UpgradeCardData card in Managers.Data.UpgradeCardDict.Values)
+            {
+                if (card != null && card.category == Define.UpgradeCategory.BossRelic && card.bossRelicType == relicType)
+                    return card.title;
+            }
+        }
+
+        return relicType.ToString();
     }
 
     static Transform GetHeadTransform()

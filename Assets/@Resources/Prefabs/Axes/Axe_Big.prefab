@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6857116960375296373}
   - component: {fileID: 6784817228139441700}
-  - component: {fileID: 6373566602397476108}
+  - component: {fileID: 8221419587589361094}
   - component: {fileID: 8257852716291398578}
   m_Layer: 0
   m_Name: Axe_Big
@@ -62,7 +62,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 2
---- !u!114 &6373566602397476108
+--- !u!114 &8221419587589361094
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -71,15 +71,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 4364986688967595533}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02d6daf1c180c9540b01f60d142ee112, type: 3}
+  m_Script: {fileID: 11500000, guid: 5e7ce433a7a57ed4c870fa583eeba6ba, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AxeBase
-  _siameseBladePointA: {fileID: 0}
-  _siameseBladePointB: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::BigAxe
   _embedDepth: 0.04
   _maxFlightSeconds: 3.5
   _fallOutY: -5
   _boundaryTouchPadding: 0.015
+  _reflectedHeadHitRadius: 0.22
+  _stickWobbleDuration: 0.12
+  _stickWobbleDegrees: 5.5
 --- !u!65 &8257852716291398578
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -99,8 +100,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.47754344, y: 0.67999995, z: 0.5204893}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.5702367, y: 0.68000007, z: 0.43076673}
+  m_Center: {x: 0, y: 0.000000029802322, z: 0}
 --- !u!1 &7031176716406837571
 GameObject:
   m_ObjectHideFlags: 0
@@ -147,55 +148,55 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1
+      value: 0.6564378
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 0.6564378
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1
+      value: 0.6564378
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.10754193
+      value: -0.013940334
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.035368577
+      value: -0.13434897
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.017349202
+      value: -0.020827338
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.95659846
+      value: 0.97337925
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.019291071
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.078656025
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.27992955
+      value: 0.2292004
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: -4.643
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 8.056
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7881466077556996133, guid: e853eb71e28f9874ebda5c128b84c4d8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 32.295
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

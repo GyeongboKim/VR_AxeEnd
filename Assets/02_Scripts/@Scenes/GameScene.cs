@@ -175,6 +175,7 @@ public class GameScene : BaseScene
             return;
 
         _subscribedGameEvents = true;
+        Managers.Game.OnStageStarted += HandleStageStarted;
         Managers.Game.OnGameOver += HandleGameOver;
         Managers.Game.OnGameEnding += HandleGameEnding;
     }
@@ -185,8 +186,15 @@ public class GameScene : BaseScene
             return;
 
         _subscribedGameEvents = false;
+        Managers.Game.OnStageStarted -= HandleStageStarted;
         Managers.Game.OnGameOver -= HandleGameOver;
         Managers.Game.OnGameEnding -= HandleGameEnding;
+    }
+
+    void HandleStageStarted(int round, Define.StageType stageType, Define.BossType bossType)
+    {
+        Processing = _isTestScene ? GameProcessing.Testing : GameProcessing.Processing;
+        Phase = GameScenePhase.Playing;
     }
 
     void HandleGameOver(string reason)

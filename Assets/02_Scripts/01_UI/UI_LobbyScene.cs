@@ -80,8 +80,15 @@ public class UI_LobbyScene : UI_Scene
         GuideBackBtn,
     }
 
+    enum Sliders
+    {
+        BgmSlider,
+        SfxSlider,
+    }
+
     Objects _activePanel = Objects.MainPanel;
     bool _isStarting;
+    bool _updatingSliders;
 
     public override bool Init()
     {
@@ -92,8 +99,10 @@ public class UI_LobbyScene : UI_Scene
         BindText(typeof(Texts));
         BindImage(typeof(Images));
         BindButton(typeof(Buttons));
+        BindSlider(typeof(Sliders));
 
         BindButtonActions();
+        BindSliderActions();
         RefreshGuideTexts();
         ShowPanel(Objects.MainPanel);
         return true;
@@ -128,6 +137,17 @@ public class UI_LobbyScene : UI_Scene
         AddClick(Buttons.CodexBackBtn, () => ShowPanel(Objects.MainPanel));
 
         AddClick(Buttons.GuideBackBtn, () => ShowPanel(Objects.MainPanel));
+    }
+
+    void BindSliderActions()
+    {
+        Slider bgmSlider = GetSlider((int)Sliders.BgmSlider);
+        if (bgmSlider != null)
+            bgmSlider.onValueChanged.AddListener(val => OnSliderVolumeChanged(Define.Sound.Bgm, val));
+
+        Slider sfxSlider = GetSlider((int)Sliders.SfxSlider);
+        if (sfxSlider != null)
+            sfxSlider.onValueChanged.AddListener(val => OnSliderVolumeChanged(Define.Sound.Effect, val));
     }
 
     void AddClick(Buttons btnEnum, UnityEngine.Events.UnityAction action)
@@ -186,19 +206,61 @@ public class UI_LobbyScene : UI_Scene
 
     void RefreshSettings()
     {
-        float bgm = Managers.Sound != null ? Managers.Sound.BgmVolume : 0.8f;
-        float sfx = Managers.Sound != null ? Managers.Sound.EffectVolume : 0.8f;
+        float bgm = Managers.Sound != null ? Mathf.Clamp01(Managers.Sound.BgmVolume) : 0.8f;
+        float sfx = Managers.Sound != null ? Mathf.Clamp01(Managers.Sound.EffectVolume) : 0.8f;
 
+        _updatingSliders = true;
+
+        Slider bgmSlider = GetSlider((int)Sliders.BgmSlider);
+        if (bgmSlider != null)
+            bgmSlider.SetValueWithoutNotify(bgm);
+
+        Slider sfxSlider = GetSlider((int)Sliders.SfxSlider);
+        if (sfxSlider != null)
+            sfxSlider.SetValueWithoutNotify(sfx);
+
+        _updatingSliders = false;
+
+        ApplyVolumeVisuals(bgm, sfx);
+    }
+
+    void ApplyVolumeVisuals(float bgm, float sfx)
+    {
         SetText(Texts.BgmValueText, $"{Mathf.RoundToInt(bgm * 100f)}%");
         SetText(Texts.SfxValueText, $"{Mathf.RoundToInt(sfx * 100f)}%");
 
         Image bgmFill = GetImage((int)Images.BgmFillImage);
         if (bgmFill != null)
-            bgmFill.fillAmount = Mathf.Clamp01(bgm);
+        {
+            if (bgmFill.type == Image.Type.Filled)
+                bgmFill.fillAmount = bgm;
+            bgmFill.enabled = bgm > 0.005f;
+        }
 
         Image sfxFill = GetImage((int)Images.SfxFillImage);
         if (sfxFill != null)
-            sfxFill.fillAmount = Mathf.Clamp01(sfx);
+        {
+            if (sfxFill.type == Image.Type.Filled)
+                sfxFill.fillAmount = sfx;
+            sfxFill.enabled = sfx > 0.005f;
+        }
+    }
+
+    void OnSliderVolumeChanged(Define.Sound soundType, float value)
+    {
+        if (_updatingSliders)
+            return;
+
+        float clamped = Mathf.Clamp01(value);
+        Managers.Sound?.SetVolume(soundType, clamped);
+
+        float bgm = soundType == Define.Sound.Bgm
+            ? clamped
+            : (Managers.Sound != null ? Managers.Sound.BgmVolume : 0.8f);
+        float sfx = soundType == Define.Sound.Effect
+            ? clamped
+            : (Managers.Sound != null ? Managers.Sound.EffectVolume : 0.8f);
+        ApplyVolumeVisuals(bgm, sfx);
     }
 
     void AdjustVolume(Define.Sound soundType, float delta)
@@ -298,18 +360,18 @@ public class UI_LobbyScene : UI_Scene
     void RefreshGuideTexts()
     {
         SetText(Texts.GuideLeftText,
-            "<b>[조작 방법]</b>\n\n" +
+            "<color=#FFE875><b>[조작 방법]</b></color>\n\n" +
             "• <b>VR (검지 트리거 단일 조작)</b>\n" +
-            "  - 트리거 누름: 도끼 그랩 (타이머 시작)\n" +
-            "  - 팔을 휘둘러 놓기: 도끼 투척\n" +
-            "  - 메뉴 / 보관함 조준 후 트리거: 선택\n\n" +
+            "  - 트리거 누름/놓기: 도끼 그랩 및 투척\n" +
+            "  - 좌측 보관함 / 우측 거치대 시선+트리거:\n" +
+            "    교체 무기 장착 · 도끼 순서 변경\n\n" +
             "• <b>PC 에디터 테스트</b>\n" +
-            "  - 마우스 좌클릭 홀드 → 릴리즈: 투척\n" +
-            "  - WASD: 발판 이동 테스트\n" +
-            "  - 1~3 키: 보관함 무기 꺼내기");
+            "  - 좌클릭 홀드 → 릴리즈: 도끼 투척\n" +
+            "  - Q / E 또는 우클릭 드래그: 좌우 시선 회전\n" +
+            "  - WASD: 발판 이동  |  1~3 키: 보관함");
 
         SetText(Texts.GuideRightText,
-            "<b>[핵심 규칙]</b>\n\n" +
+            "<color=#FFE875><b>[핵심 규칙]</b></color>\n\n" +
             "• <b>1~5구역 점수:</b> 중앙 50 ~ 외곽 10점\n" +
             "  경계 접촉 시 안쪽 높은 구역 인정\n" +
             "  손잡이·중첩 꽂힘 모두 허용\n" +

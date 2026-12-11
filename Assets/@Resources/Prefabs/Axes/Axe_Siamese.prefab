@@ -58,13 +58,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1195710753826791973}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5745696, y: 0.40779334, z: 0.3995052, w: 0.5864896}
-  m_LocalPosition: {x: 0.01646255, y: -0.14476888, z: 0.0016460242}
+  m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
+  m_LocalPosition: {x: 0, y: -0.13972676, z: 0}
   m_LocalScale: {x: 27.94535, y: 27.94535, z: 27.94535}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8381517082551247230}
-  m_LocalEulerAnglesHint: {x: -88.824, y: 69.623, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5579883361415699736
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -289,7 +289,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5912808980345413678}
   - component: {fileID: 2182670008675671741}
-  - component: {fileID: 2812559442339567670}
+  - component: {fileID: 8855455252804602231}
   - component: {fileID: 820625095021851402}
   m_Layer: 0
   m_Name: Axe_Siamese
@@ -343,7 +343,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 2
---- !u!114 &2812559442339567670
+--- !u!114 &8855455252804602231
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -352,15 +352,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 5782512429065477526}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02d6daf1c180c9540b01f60d142ee112, type: 3}
+  m_Script: {fileID: 11500000, guid: 6efefab309d13054eae9e282a9d6f654, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AxeBase
-  _siameseBladePointA: {fileID: 4310497773274080039}
-  _siameseBladePointB: {fileID: 8624866214312259562}
+  m_EditorClassIdentifier: Assembly-CSharp::SiameseAxe
   _embedDepth: 0.04
   _maxFlightSeconds: 3.5
   _fallOutY: -5
   _boundaryTouchPadding: 0.015
+  _reflectedHeadHitRadius: 0.22
+  _stickWobbleDuration: 0.12
+  _stickWobbleDegrees: 5.5
+  _siameseBladePointA: {fileID: 4310497773274080039}
+  _siameseBladePointB: {fileID: 8624866214312259562}
 --- !u!65 &820625095021851402
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -380,8 +383,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.19484764, y: 0.4366504, z: 0.15920162}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.22873233, y: 0.43826503, z: 0.19119316}
+  m_Center: {x: 0.000000014901161, y: 0.0008073151, z: 0.008998081}
 --- !u!1 &7287562794579595878
 GameObject:
   m_ObjectHideFlags: 0
@@ -473,13 +476,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7917099737937082822}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.36240113, y: 0.59669167, z: 0.6276292, w: 0.34453747}
-  m_LocalPosition: {x: -0.0106513575, y: -0.13951185, z: -0.0042222957}
+  m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
+  m_LocalPosition: {x: 0, y: -0.13972676, z: 0}
   m_LocalScale: {x: 27.94535, y: 27.94535, z: 27.94535}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3842591274434951607}
-  m_LocalEulerAnglesHint: {x: -87.105, y: -60.005, z: 180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8200039020837043773
 MeshFilter:
   m_ObjectHideFlags: 0

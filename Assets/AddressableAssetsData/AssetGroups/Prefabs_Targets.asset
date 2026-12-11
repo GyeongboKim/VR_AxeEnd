@@ -15,6 +15,18 @@ MonoBehaviour:
   m_GroupName: Prefabs_Targets
   m_GUID: c9a2327a77557de468d5b696314bf182
   m_SerializeEntries:
+  - m_GUID: 49e1cb07d8b84714b80b4661778597cf
+    m_Address: Target_Sticker_Trap.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5cefe4feb20d5a54e9c42a55b7200726
+    m_Address: Target_Boss_Twin.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6e32e16133286b146ac204f60050372c
     m_Address: Target_Boss_Crab.prefab
     m_ReadOnly: 0
@@ -27,8 +39,26 @@ MonoBehaviour:
     m_SerializedLabels:
     - PreLoad
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 968c195f74e2fe04fb7b72ae48a3da35
+    m_Address: Target_Boss_Blackout.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e86663886fc22a84084dad6276b77978
     m_Address: Obstacle_Goose.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef50edf8696f8744ab917480591ba9da
+    m_Address: Target_Boss_Tilted.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f06111ab25896f045b7f7811dc8715de
+    m_Address: Target_Boss_Mirror.prefab
     m_ReadOnly: 0
     m_SerializedLabels:
     - PreLoad

@@ -47,6 +47,7 @@ public class UI_Base : MonoBehaviour
     protected void BindText(Type enumType) { Bind<TMP_Text>(enumType); }
     protected void BindButton(Type enumType) { Bind<Button>(enumType); }
     protected void BindImage(Type enumType) { Bind<Image>(enumType); }
+    protected void BindSlider(Type enumType) { Bind<Slider>(enumType); }
 
     protected T Get<T>(int idx) where T : Object
     {
@@ -63,6 +64,7 @@ public class UI_Base : MonoBehaviour
     protected TMP_Text GetText(int idx) { return Get<TMP_Text>(idx); }
     protected Button GetButton(int idx) { return Get<Button>(idx); }
     protected Image GetImage(int idx) { return Get<Image>(idx); }
+    protected Slider GetSlider(int idx) { return Get<Slider>(idx); }
 
     public static void BindEvent(GameObject go, Action<PointerEventData> action, Define.UIEvent type = Define.UIEvent.Click)
     {

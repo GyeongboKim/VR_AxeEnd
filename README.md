@@ -13,7 +13,8 @@ Magnet by Poly by Google [CC-BY] via Poly Pizza
 Axe Small by Quaternius
 Crab by Poly by Google [CC-BY] via Poly Pizza
 Flying gull by Poly by Google [CC-BY] via Poly Pizza
-thunder by konta johanna [CC-BY] via Poly Pizza
+
+Lightning bolt by Poly by Google [CC-BY] via Poly Pizza
 
 [UI]
 https://kenney.nl/assets/ui-pack-adventure

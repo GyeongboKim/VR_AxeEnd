@@ -3,7 +3,7 @@
     {
       "cardId": 101,
       "title": "N구역 기본 점수 +30",
-      "description": "지정된 구역(1~5구역 중 하나)의 기본 점수가 30점 영구 상승합니다.",
+      "description": "과녁 구역 강화: N구역의 기본 점수가 30점 영구 상승합니다.",
       "iconKey": "Icon_bullseye.sprite",
       "category": "ZoneUpgrade",
       "zoneUpgradeType": "BaseScorePlus30",
@@ -18,7 +18,7 @@
     {
       "cardId": 102,
       "title": "N구역 배율 +0.5x",
-      "description": "지정된 구역 적중 시 적용되는 점수 배율이 0.5x 영구 상승합니다.",
+      "description": "과녁 구역 강화: N구역 적중 시 적용되는 점수 배율이 +0.5x 영구 상승합니다.",
       "iconKey": "Icon_upgrade.sprite",
       "category": "ZoneUpgrade",
       "zoneUpgradeType": "MultiplierPlus05",
@@ -33,7 +33,7 @@
     {
       "cardId": 103,
       "title": "N구역 판정 범위 확장",
-      "description": "지정된 구역의 면적(두께)이 넓어져 맞추기 쉬워집니다.",
+      "description": "과녁 구역 강화: N구역의 면적(두께)이 영구 확장되어 맞추기 쉬워집니다.",
       "iconKey": "Icon_expand.sprite",
       "category": "ZoneUpgrade",
       "zoneUpgradeType": "RangeExpand",
@@ -48,7 +48,7 @@
     {
       "cardId": 104,
       "title": "+70점 황금 스티커",
-      "description": "지정된 구역 내부에 +70점 보너스 스티커를 영구 부착합니다. (구역 판정·배율 적용)",
+      "description": "과녁 구역 강화: N구역 내부에 +70점 황금 스티커를 영구 부착합니다. (구역 배율 적용)",
       "iconKey": "Icon_star-medal.sprite",
       "category": "ZoneUpgrade",
       "zoneUpgradeType": "GoldenStickerPlus70",
@@ -61,9 +61,24 @@
       "floatValue": 0.0
     },
     {
+      "cardId": 105,
+      "title": "모든 구역 기본 점수 +10×라운드",
+      "description": "모든 구역(1~5구역)의 기본 점수가 +10 × 현재 라운드 수만큼 영구 상승합니다.",
+      "iconKey": "Icon_plain-circle.sprite",
+      "category": "ZoneUpgrade",
+      "zoneUpgradeType": "AllZonesScorePerRound",
+      "axeUpgradeType": "None",
+      "bossRelicType": "None",
+      "isReplacement": false,
+      "unlockedByDefault": true,
+      "unlockOrder": 0,
+      "intValue": 10,
+      "floatValue": 0.0
+    },
+    {
       "cardId": 201,
       "title": "기본 도끼",
-      "description": "기본 도끼 1개를 추가로 얻습니다 (최대 10개).",
+      "description": "도끼 획득: 기본 도끼 1개를 슬롯에 추가합니다. (보유 한도 최대 10개)",
       "iconKey": "Icon_wood-axe.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -78,7 +93,7 @@
     {
       "cardId": 202,
       "title": "큰 도끼",
-      "description": "양손 투척 전용 큰 도끼를 얻습니다. 맞힌 구역의 2배 점수를 획득합니다.",
+      "description": "도끼 획득: 양손 투척 전용 큰 도끼를 슬롯에 추가합니다. 적중 시 구역 점수의 x2 배율을 얻습니다.",
       "iconKey": "Icon_battle-axe.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -93,7 +108,7 @@
     {
       "cardId": 203,
       "title": "유리 도끼 +1",
-      "description": "유리 도끼 1개를 추가로 얻습니다. 1~2구역 외 적중/빗맞춤 시 영구 파괴되며, 적중 시 x4 배율 점수를 얻습니다.",
+      "description": "도끼 획득: 유리 도끼 1개를 슬롯에 추가합니다. 1~2구역 외 적중·빗맞춤 시 영구 파괴되며, 적중 시 x4 배율을 얻습니다.",
       "iconKey": "Icon_shattered-glass.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -108,7 +123,7 @@
     {
       "cardId": 204,
       "title": "오리 인형 교체",
-      "description": "기본 도끼를 오리 인형으로 교체합니다. 7초 동안 무한 투척이 가능하며 개당 점수는 x0.1 배율로 적용됩니다.",
+      "description": "교체 무기: 기본 도끼 1개를 교체(없으면 보관함 보관)합니다. 첫 투척 후 7초 동안 무한 투척 가능하며 점수는 x0.1 배율로 적용됩니다.",
       "iconKey": "Icon_rubber-duck.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -123,7 +138,7 @@
     {
       "cardId": 205,
       "title": "모든 도끼에 +10점",
-      "description": "모든 도끼에 +10 x (이 카드를 선택해 획득한 횟수)점을 추가합니다.",
+      "description": "도끼 강화: 보유한 모든 도끼 적중 점수에 +10 × (누적 획득 횟수)점을 영구 추가합니다.",
       "iconKey": "Icon_anvil-impact.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -138,7 +153,7 @@
     {
       "cardId": 206,
       "title": "자석 도끼",
-      "description": "적중한 곳에 스테이지 종료까지 유지되는 자기장(중앙 구역 크기)을 생성하는 자석 도끼를 얻습니다.",
+      "description": "도끼 획득: 적중한 위치에 스테이지 종료까지 유지되는 자기장(중앙 구역 크기)을 생성하는 자석 도끼를 슬롯에 추가합니다.",
       "iconKey": "Icon_magnet.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -153,7 +168,7 @@
     {
       "cardId": 207,
       "title": "마법사의 오른손",
-      "description": "기본 도끼를 교체합니다. 과녁에 꽂힌 도끼를 맞춘 뒤 원하는 과녁 구역으로 옮겨줍니다 (점수 없음).",
+      "description": "교체 무기: 기본 도끼 1개를 교체(없으면 보관함 보관)합니다. 꽂힌 도끼를 맞춘 뒤 원하는 과녁 구역으로 옮겨줍니다. (직접 점수 없음)",
       "iconKey": "Icon_magic-palm.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
@@ -168,8 +183,8 @@
     {
       "cardId": 208,
       "title": "마법사의 왼손",
-      "description": "기본 도끼를 교체합니다. 과녁을 플레이어와 과녁 사이 거리의 1/4만큼 앞으로 당겨옵니다 (해당 스테이지 한정, 점수 없음).",
-      "iconKey": "Icon_magic-palm.sprite",
+      "description": "교체 무기: 기본 도끼 1개를 교체(없으면 보관함 보관)합니다. 해당 스테이지 동안 과녁 거리를 1/5만큼 앞으로 당겨옵니다. (직접 점수 없음)",
+      "iconKey": "Icon_magic-palm-left.sprite",
       "category": "AxeUpgrade",
       "zoneUpgradeType": "None",
       "axeUpgradeType": "ReplaceWizardLeftHand",
@@ -178,7 +193,22 @@
       "unlockedByDefault": true,
       "unlockOrder": 0,
       "intValue": 0,
-      "floatValue": 0.25
+      "floatValue": 0.2
+    },
+    {
+      "cardId": 209,
+      "title": "번개",
+      "description": "교체 무기: 기본 도끼 1개를 교체(없으면 보관함 보관)합니다. 적중 시 현재 과녁에 박힌 모든 도끼의 점수와 특수 효과를 한 번 더 적용합니다.",
+      "iconKey": "Icon_lightning-helix.sprite",
+      "category": "AxeUpgrade",
+      "zoneUpgradeType": "None",
+      "axeUpgradeType": "ReplaceLightning",
+      "bossRelicType": "None",
+      "isReplacement": true,
+      "unlockedByDefault": true,
+      "unlockOrder": 0,
+      "intValue": 0,
+      "floatValue": 0.0
     },
     {
       "cardId": 301,
@@ -228,7 +258,7 @@
     {
       "cardId": 304,
       "title": "제 손 아닌데요",
-      "description": "양손에 동시에 도끼를 쥐고 던질 수 있으며, 양손 도끼가 동시에 과녁에 꽂히면 두 도끼 점수 합에 x2 배율이 적용됩니다.",
+      "description": "양손에 동시에 도끼를 쥐고 던질 수 있으며, 양손으로 각각 던진 도끼들이 같은 구역에 꽂히면 두 도끼 점수의 합에 x2 배율이 적용됩니다.",
       "iconKey": "Icon_double-shot.sprite",
       "category": "BossRelic",
       "zoneUpgradeType": "None",

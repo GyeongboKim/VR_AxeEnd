@@ -134,6 +134,21 @@
       "magneticFieldRadius": 0.0,
       "bladeCount": 1,
       "fixedTimeLimit": 15.0
+    },
+    {
+      "axeType": "Lightning",
+      "displayName": "번개",
+      "prefabKey": "Weapon_Lightning.prefab",
+      "hitScoreMultiplier": 0.0,
+      "requiresTwoHands": false,
+      "breaksOutsideInnerZones": false,
+      "isInfiniteThrows": false,
+      "isReplacementWeapon": true,
+      "dealsNoScore": true,
+      "createsMagneticField": false,
+      "magneticFieldRadius": 0.0,
+      "bladeCount": 1,
+      "fixedTimeLimit": 15.0
     }
   ]
 }

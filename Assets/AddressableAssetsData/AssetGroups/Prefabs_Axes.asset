@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Prefabs_Axes
   m_GUID: a593ea721f0e8164180f3f91f70fd26f
   m_SerializeEntries:
+  - m_GUID: 25dd94a43b6b41340bf31c562e94aaf5
+    m_Address: Weapon_Lightning.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 513648861cb4d5048870cd1906dc6f7d
     m_Address: Weapon_WizardRightHand.prefab
     m_ReadOnly: 0

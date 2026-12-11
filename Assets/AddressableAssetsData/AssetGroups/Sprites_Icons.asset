@@ -57,6 +57,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - PreLoad
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bfe3ca1e6625487bacd113e7fd061d39
+    m_Address: Icon_magic-palm-left.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5977ae35738795046a5b339ea1f68ba4
     m_Address: Icon_star-medal.sprite
     m_ReadOnly: 0
@@ -125,6 +131,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9d5ccae7df348e429873b57d576b21d
     m_Address: Icon_shattered-glass.sprite
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - PreLoad
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2c4c72e73786b245af4c0d42b523377
+    m_Address: Icon_lightning-helix.sprite
     m_ReadOnly: 0
     m_SerializedLabels:
     - PreLoad

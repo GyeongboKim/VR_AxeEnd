@@ -32,13 +32,24 @@ public class GameManagerEx : Singleton<GameManagerEx>
     public int CurrentTwinTargetCount => GetEffectiveTwinTargetCount(CurrentRound);
 
     public int MaxAxeCount => AxeSlots.Count;
+    public int StageInitialAxeCount { get; private set; }
+    public int StageMaxAxeCount => StageInitialAxeCount > 0 ? StageInitialAxeCount : MaxAxeCount;
+    public bool IsTwinAxeDoubledStage => CurrentStageType == Define.StageType.Boss && CurrentBossType == Define.BossType.Twin;
+    public bool HasStartedInfiniteThrowWindow { get; private set; }
+    public bool IsFrontQueuedAxeLocked => HasActiveWeapon && IsInfiniteThrowWeapon(CurrentWeaponType) && HasStartedInfiniteThrowWindow;
+    public int MinReorderableQueueIndex => IsFrontQueuedAxeLocked ? 1 : 0;
     public int RemainingAxes => _stageAxeQueue.Count;
     public int GlassAxeCount => CountAxesOfType(AxeSlots, Define.AxeType.Glass);
     public int RemainingGlassAxes => CountAxesOfType(_stageAxeQueue, Define.AxeType.Glass);
     public bool HasBasicAxe => AxeSlots.Contains(Define.AxeType.Basic);
     public bool CanAddAxeSlot => AxeSlots.Count < Define.MAX_AXE_COUNT;
-    public bool CanAddStorageWeapon => HasBasicAxe && StorageWeapons.Count < Define.MAX_STORAGE_COUNT;
+    public bool CanStoreReplacementWeapon => StorageWeapons.Count < Define.MAX_STORAGE_COUNT;
+    public bool CanAcquireReplacementWeapon => HasBasicAxe || CanStoreReplacementWeapon;
+    public bool CanAddStorageWeapon => CanStoreReplacementWeapon;
     public IReadOnlyList<Define.AxeType> StageAxeQueue => _stageAxeQueue;
+    public int PendingRewardPickCount => _pendingRewardPoolQueue.Count;
+    public int CurrentBossBonusNormalTotal { get; private set; }
+    public int CurrentBossBonusNormalPicked { get; private set; }
 
     public int AllAxesBonusCardCount { get; private set; }
     public int AllAxesFlatBonus => AllAxesBonusCardCount * Define.ALL_AXES_BONUS_STEP;
@@ -76,14 +87,22 @@ public class GameManagerEx : Singleton<GameManagerEx>
     public event Action<Define.AxeType, bool> OnPenaltyAxeConsumed;
 
     readonly List<Define.AxeType> _stageAxeQueue = new List<Define.AxeType>();
+    readonly List<int> _stageQueueSlotIndices = new List<int>();
+    readonly List<int> _axeSlotSerials = new List<int>();
+    readonly List<int> _stageQueueSerials = new List<int>();
     readonly HashSet<int> _usedStorageIndicesThisStage = new HashSet<int>();
     readonly List<Dictionary<Define.TargetZone, Queue<int>>> _twinHitsPerTarget = new List<Dictionary<Define.TargetZone, Queue<int>>>();
     readonly List<Define.BossType> _bossCycleOrder = new List<Define.BossType>();
+    readonly Queue<Define.StageType> _pendingRewardPoolQueue = new Queue<Define.StageType>();
+    int _nextAxeSerial = 1;
+
+    public IReadOnlyList<int> StageQueueSerials => _stageQueueSerials;
 
     public struct RewardChoiceEntry
     {
         public Data.UpgradeCardData Card;
         public Define.TargetZone TargetZone;
+        public int RoundContext;
 
         public string DisplayTitle
         {
@@ -92,9 +111,49 @@ public class GameManagerEx : Singleton<GameManagerEx>
                 if (Card == null)
                     return string.Empty;
 
+                if (Card.category == Define.UpgradeCategory.ZoneUpgrade &&
+                    Card.zoneUpgradeType == Define.ZoneUpgradeType.AllZonesScorePerRound)
+                {
+                    int r = Mathf.Max(1, RoundContext);
+                    int bonus = (Card.intValue > 0 ? Card.intValue : Define.ALL_ZONES_ROUND_SCORE_STEP) * r;
+                    return $"모든 구역 기본 점수 +{bonus}";
+                }
+
                 return Card.category == Define.UpgradeCategory.ZoneUpgrade && TargetZone != Define.TargetZone.Miss
                     ? Card.title.Replace("N구역", $"{(int)TargetZone}구역")
                     : Card.title;
+            }
+        }
+
+        public string DisplayDescription
+        {
+            get
+            {
+                if (Card == null)
+                    return string.Empty;
+
+                if (Card.category == Define.UpgradeCategory.ZoneUpgrade &&
+                    Card.zoneUpgradeType == Define.ZoneUpgradeType.AllZonesScorePerRound)
+                {
+                    int r = Mathf.Max(1, RoundContext);
+                    int bonus = (Card.intValue > 0 ? Card.intValue : Define.ALL_ZONES_ROUND_SCORE_STEP) * r;
+                    return $"모든 구역(1~5구역)의 기본 점수가 +{bonus}점(10×{r}라운드) 영구 상승합니다.";
+                }
+
+                if (Card.category == Define.UpgradeCategory.ZoneUpgrade && TargetZone != Define.TargetZone.Miss)
+                {
+                    string zoneLabel = $"{(int)TargetZone}구역";
+                    string desc = Card.description
+                        .Replace("지정된 구역(1~5구역 중 하나)", zoneLabel)
+                        .Replace("지정된 구역", zoneLabel)
+                        .Replace("N구역", zoneLabel);
+                    return desc;
+                }
+
+                if (Card.isReplacement && Managers.Game != null && !Managers.Game.HasBasicAxe)
+                    return $"{Card.description}\n<color=#88D8FF>(현재 기본 도끼 없음 → 보관함에 보관)</color>";
+
+                return Card.description;
             }
         }
     }
@@ -103,10 +162,22 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
     public bool IsStorageWeaponUsedThisStage(int index) => _usedStorageIndicesThisStage.Contains(index);
 
+    public bool IsDualWieldEnabled => ActiveRelics.Contains(Define.BossRelicType.NotMyHands);
+
+    struct PendingDualHandHit
+    {
+        public bool HasValue;
+        public Define.HandSide Hand;
+        public int TargetKey;
+        public Define.TargetZone Zone;
+        public int EarnedScore;
+    }
+
     float _lastThrowTime = float.NegativeInfinity;
     float _stageElapsedTime;
     float _blackoutDelay;
     int _inFlightWeaponCount;
+    PendingDualHandHit _pendingDualHandHit;
 
     public void StartNewRun()
     {
@@ -126,8 +197,13 @@ public class GameManagerEx : Singleton<GameManagerEx>
         _lastThrowTime = float.NegativeInfinity;
 
         AxeSlots.Clear();
+        _axeSlotSerials.Clear();
+        _nextAxeSerial = 1;
         for (int i = 0; i < Define.DEFAULT_START_AXE_COUNT; i++)
+        {
             AxeSlots.Add(Define.AxeType.Basic);
+            _axeSlotSerials.Add(_nextAxeSerial++);
+        }
 
         StorageWeapons.Clear();
         BuildBossCycleOrder();
@@ -165,8 +241,27 @@ public class GameManagerEx : Singleton<GameManagerEx>
         if (!keepCurrentScore)
             CurrentScore = 0;
 
+        _pendingRewardPoolQueue.Clear();
+        CurrentBossBonusNormalTotal = 0;
+        CurrentBossBonusNormalPicked = 0;
+        EnsureAxeSlotSerialsAligned();
         _stageAxeQueue.Clear();
-        _stageAxeQueue.AddRange(AxeSlots);
+        _stageQueueSlotIndices.Clear();
+        _stageQueueSerials.Clear();
+        bool duplicateForTwin = CurrentStageType == Define.StageType.Boss && CurrentBossType == Define.BossType.Twin;
+        for (int i = 0; i < AxeSlots.Count; i++)
+        {
+            _stageAxeQueue.Add(AxeSlots[i]);
+            _stageQueueSlotIndices.Add(i);
+            _stageQueueSerials.Add(_axeSlotSerials[i]);
+            if (duplicateForTwin)
+            {
+                _stageAxeQueue.Add(AxeSlots[i]);
+                _stageQueueSlotIndices.Add(-1);
+                _stageQueueSerials.Add(_axeSlotSerials[i] + 100);
+            }
+        }
+        StageInitialAxeCount = _stageAxeQueue.Count;
         _usedStorageIndicesThisStage.Clear();
         ResetTwinHits(GetEffectiveTwinTargetCount(CurrentRound));
 
@@ -175,6 +270,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
         _stageElapsedTime = 0f;
         _inFlightWeaponCount = 0;
         TargetPullCountThisStage = 0;
+        _pendingDualHandHit = default;
 
         IsBlackoutActive = false;
         _blackoutDelay = GetEffectiveBlackoutDelay(CurrentBossType, CurrentRound);
@@ -182,12 +278,13 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
         IsUsingStorageWeapon = false;
         ActiveStorageIndex = -1;
+        HasStartedInfiniteThrowWindow = false;
         EquipNextQueuedAxe();
 
         SetState(Define.GameState.Playing);
 
         OnScoreChanged?.Invoke(CurrentScore, TargetScore);
-        OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         OnStageStarted?.Invoke(CurrentRound, CurrentStageType, CurrentBossType);
         OnBossPatternAssigned?.Invoke(CurrentCommonPattern);
     }
@@ -218,13 +315,29 @@ public class GameManagerEx : Singleton<GameManagerEx>
             HandleActiveWeaponTimeout();
     }
 
+    public bool IsInfiniteThrowWeapon(Define.AxeType axeType)
+    {
+        if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out Data.AxeData axeData))
+            return axeData.isInfiniteThrows;
+
+        return axeType == Define.AxeType.DuckDoll;
+    }
+
     public void NotifyWeaponGrabbed(Define.AxeType axeType)
     {
         if (State != Define.GameState.Playing || !HasActiveWeapon)
             return;
 
         IsHoldingActiveWeapon = true;
-        IsWeaponTimerRunning = true;
+        if (IsInfiniteThrowWeapon(CurrentWeaponType))
+        {
+            if (HasStartedInfiniteThrowWindow)
+                IsWeaponTimerRunning = true;
+        }
+        else
+        {
+            IsWeaponTimerRunning = true;
+        }
     }
 
     public void NotifyWeaponDroppedWithoutThrow()
@@ -239,38 +352,150 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
     public bool CanEquipStorageWeapon(int storageIndex)
     {
-        if (State != Define.GameState.Playing)
-            return false;
-
-        if (storageIndex < 0 || storageIndex >= StorageWeapons.Count)
-            return false;
-
-        if (_usedStorageIndicesThisStage.Contains(storageIndex))
-            return false;
-
-        return true;
+        return CanApplyStoredReplacementWeapon(storageIndex);
     }
 
     public bool EquipStorageWeapon(int storageIndex)
     {
-        if (!CanEquipStorageWeapon(storageIndex))
+        return TryApplyStoredReplacementWeapon(storageIndex);
+    }
+
+    public bool CanApplyStoredReplacementWeapon(int storageIndex)
+    {
+        return State == Define.GameState.Playing &&
+               HasBasicAxe &&
+               storageIndex >= 0 &&
+               storageIndex < StorageWeapons.Count;
+    }
+
+    public bool TryApplyStoredReplacementWeapon(int storageIndex)
+    {
+        if (!CanApplyStoredReplacementWeapon(storageIndex))
             return false;
 
-        _usedStorageIndicesThisStage.Add(storageIndex);
-        IsUsingStorageWeapon = true;
-        ActiveStorageIndex = storageIndex;
-        CurrentWeaponType = StorageWeapons[storageIndex];
-        HasActiveWeapon = true;
+        EnsureAxeSlotSerialsAligned();
 
-        MaxTime = GetWeaponTimeLimit(CurrentWeaponType);
-        RemainingTime = MaxTime;
-        IsWeaponTimerRunning = false;
-        IsHoldingActiveWeapon = false;
-        IsWeaponTimerPaused = false;
+        Define.AxeType replacement = StorageWeapons[storageIndex];
+        bool appliedInQueue = false;
+        bool touchedFront = false;
 
-        OnTimeChanged?.Invoke(RemainingTime, MaxTime);
-        OnActiveWeaponChanged?.Invoke(CurrentWeaponType, true);
+        int minIdx = MinReorderableQueueIndex;
+        for (int i = minIdx; i < _stageAxeQueue.Count; i++)
+        {
+            if (_stageAxeQueue[i] != Define.AxeType.Basic || i >= _stageQueueSlotIndices.Count)
+                continue;
+
+            int slotIdx = _stageQueueSlotIndices[i];
+            if (slotIdx < 0 || slotIdx >= AxeSlots.Count || AxeSlots[slotIdx] != Define.AxeType.Basic)
+                continue;
+
+            AxeSlots[slotIdx] = replacement;
+            _stageAxeQueue[i] = replacement;
+            appliedInQueue = true;
+            if (i == 0)
+                touchedFront = true;
+
+            if (IsTwinAxeDoubledStage)
+            {
+                for (int j = minIdx; j < _stageAxeQueue.Count; j++)
+                {
+                    if (_stageQueueSlotIndices[j] == -1 && _stageAxeQueue[j] == Define.AxeType.Basic)
+                    {
+                        _stageAxeQueue[j] = replacement;
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+
+        if (!appliedInQueue)
+        {
+            int fallbackSlot = AxeSlots.IndexOf(Define.AxeType.Basic);
+            if (fallbackSlot < 0)
+                return false;
+
+            AxeSlots[fallbackSlot] = replacement;
+        }
+
+        StorageWeapons.RemoveAt(storageIndex);
+
+        if (touchedFront)
+            SyncActiveWeaponAfterQueueReorder(true);
+
+        OnInventoryChanged?.Invoke();
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         return true;
+    }
+
+    public bool IsReplacementWeaponType(Define.AxeType axeType)
+    {
+        if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out Data.AxeData axeData))
+            return axeData.isReplacementWeapon;
+
+        return axeType == Define.AxeType.DuckDoll ||
+               axeType == Define.AxeType.WizardRightHand ||
+               axeType == Define.AxeType.WizardLeftHand ||
+               axeType == Define.AxeType.Lightning;
+    }
+
+    public static string GetCardSubCategoryLabel(Data.UpgradeCardData card)
+    {
+        if (card == null)
+            return string.Empty;
+
+        switch (card.category)
+        {
+            case Define.UpgradeCategory.ZoneUpgrade:
+                return "과녁 구역 강화";
+            case Define.UpgradeCategory.BossRelic:
+                return "보스 유물";
+            case Define.UpgradeCategory.AxeUpgrade:
+                if (card.isReplacement)
+                    return "교체 무기";
+                if (card.axeUpgradeType == Define.AxeUpgradeType.AllAxesBonusPlus10)
+                    return "도끼 강화";
+                return "도끼 획득";
+            default:
+                return card.category.ToString();
+        }
+    }
+
+    public static int GetBossBonusNormalRewardCount(int round)
+    {
+        return 1 + Mathf.Max(1, round) / 2;
+    }
+
+    public Define.StageType PeekPendingRewardPoolType()
+    {
+        return _pendingRewardPoolQueue.Count > 0
+            ? _pendingRewardPoolQueue.Peek()
+            : CurrentStageType;
+    }
+
+    public bool ConsumePendingRewardPick()
+    {
+        if (_pendingRewardPoolQueue.Count == 0)
+            return false;
+
+        Define.StageType picked = _pendingRewardPoolQueue.Dequeue();
+        if (CurrentStageType == Define.StageType.Boss && picked == Define.StageType.Normal)
+            CurrentBossBonusNormalPicked++;
+
+        return _pendingRewardPoolQueue.Count > 0;
+    }
+
+    public int CalculateHitScore(
+        BladeHitResult bladeHit,
+        Define.AxeType axeType,
+        bool isDualSimultaneousHit = false)
+    {
+        return CalculateHitScore(
+            bladeHit.Zone,
+            axeType,
+            bladeHit.HasGoldenSticker,
+            bladeHit.HasTrapSticker,
+            isDualSimultaneousHit);
     }
 
     public int CalculateHitScore(
@@ -290,7 +515,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
         TargetZoneRuntimeData centerSpec = GetZoneSpec(Define.TargetZone.Zone1);
         int centerBase = centerSpec != null ? centerSpec.BaseScore : 50;
 
-        int baseWithStickers = zoneSpec != null ? zoneSpec.GetEffectiveBaseScore(centerBase) : 0;
+        int baseWithStickers = zoneSpec != null ? zoneSpec.GetEffectiveBaseScore(centerBase, invertUpgradeBonus: hitTrapSticker) : 0;
         if (hitGoldenSticker)
             baseWithStickers += Define.GOLDEN_STICKER_SCORE;
         if (hitTrapSticker)
@@ -329,6 +554,14 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
         CurrentScore = Mathf.Max(0, CurrentScore + delta);
         OnScoreChanged?.Invoke(CurrentScore, TargetScore);
+
+        if (delta > 0 &&
+            State == Define.GameState.Playing &&
+            CurrentStageType == Define.StageType.Boss &&
+            CurrentCommonPattern == Define.BossCommonPattern.Goose)
+        {
+            OnGooseRespawnRequested?.Invoke();
+        }
 
         if (State == Define.GameState.Playing && TargetScore > 0 && CurrentScore >= TargetScore)
             CompleteStage();
@@ -370,6 +603,28 @@ public class GameManagerEx : Singleton<GameManagerEx>
         AddScore(totalMatchedScore);
     }
 
+    public void RelocateUnmatchedTwinHit(
+        int oldTargetIndex,
+        Define.TargetZone oldZone,
+        int newTargetIndex,
+        Define.TargetZone newZone,
+        int newHitScore)
+    {
+        if (State != Define.GameState.Playing)
+            return;
+
+        if (oldTargetIndex >= 0 &&
+            oldTargetIndex < _twinHitsPerTarget.Count &&
+            oldZone != Define.TargetZone.Miss &&
+            _twinHitsPerTarget[oldTargetIndex].TryGetValue(oldZone, out Queue<int> oldQueue) &&
+            oldQueue.Count > 0)
+        {
+            oldQueue.Dequeue();
+        }
+
+        RegisterTwinHit(newTargetIndex, newZone, newHitScore);
+    }
+
     public void RegisterTargetPullByWizardLeftHand()
     {
         TargetPullCountThisStage++;
@@ -392,9 +647,17 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
         _inFlightWeaponCount++;
 
-        // DuckDoll allows infinite throws while its 7s fixed timer is active.
-        if (IsUsingStorageWeapon && axeType == Define.AxeType.DuckDoll)
+        // DuckDoll allows infinite throws while its 7s fixed timer counts down after the first throw.
+        if (HasActiveWeapon && CurrentWeaponType == axeType && IsInfiniteThrowWeapon(axeType))
         {
+            if (!HasStartedInfiniteThrowWindow)
+            {
+                HasStartedInfiniteThrowWindow = true;
+                MaxTime = GetWeaponTimeLimit(CurrentWeaponType);
+                RemainingTime = MaxTime;
+                OnTimeChanged?.Invoke(RemainingTime, MaxTime);
+            }
+
             IsHoldingActiveWeapon = false;
             IsWeaponTimerRunning = true;
             return;
@@ -423,9 +686,6 @@ public class GameManagerEx : Singleton<GameManagerEx>
         if (State != Define.GameState.Playing)
             return;
 
-        if (CurrentStageType == Define.StageType.Boss && CurrentCommonPattern == Define.BossCommonPattern.Goose)
-            OnGooseRespawnRequested?.Invoke();
-
         if (!HasActiveWeapon && _inFlightWeaponCount == 0)
             EvaluateStageEnd();
     }
@@ -453,6 +713,10 @@ public class GameManagerEx : Singleton<GameManagerEx>
         {
             Define.AxeType penalized = _stageAxeQueue[0];
             _stageAxeQueue.RemoveAt(0);
+            if (_stageQueueSlotIndices.Count > 0)
+                _stageQueueSlotIndices.RemoveAt(0);
+            if (_stageQueueSerials.Count > 0)
+                _stageQueueSerials.RemoveAt(0);
 
             bool brokeGlass = false;
             if (penalized == Define.AxeType.Glass)
@@ -461,7 +725,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
                 brokeGlass = true;
             }
 
-            OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+            OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
             EquipNextQueuedAxe();
             OnPenaltyAxeConsumed?.Invoke(penalized, brokeGlass);
 
@@ -472,13 +736,163 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
     public void BreakGlassAxe()
     {
+        EnsureAxeSlotSerialsAligned();
         int idx = AxeSlots.IndexOf(Define.AxeType.Glass);
         if (idx >= 0)
         {
             AxeSlots.RemoveAt(idx);
+            if (idx < _axeSlotSerials.Count)
+                _axeSlotSerials.RemoveAt(idx);
+            for (int i = 0; i < _stageQueueSlotIndices.Count; i++)
+            {
+                if (_stageQueueSlotIndices[i] == idx)
+                    _stageQueueSlotIndices[i] = -1;
+                else if (_stageQueueSlotIndices[i] > idx)
+                    _stageQueueSlotIndices[i]--;
+            }
+
             OnInventoryChanged?.Invoke();
-            OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+            OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         }
+    }
+
+    public int GetQueuedAxeSerial(int queueIndex)
+    {
+        if (queueIndex >= 0 && queueIndex < _stageQueueSerials.Count)
+            return _stageQueueSerials[queueIndex];
+
+        return queueIndex + 1;
+    }
+
+    public int CountQueuedAxesOfType(Define.AxeType type) => CountAxesOfType(_stageAxeQueue, type);
+
+    public bool CanMoveQueuedAxe(int queueIndex, int offset)
+    {
+        int minIdx = MinReorderableQueueIndex;
+        int movableCount = _stageAxeQueue.Count - minIdx;
+        return State == Define.GameState.Playing &&
+               (offset == -1 || offset == 1) &&
+               movableCount >= 2 &&
+               queueIndex >= minIdx &&
+               queueIndex < _stageAxeQueue.Count;
+    }
+
+    public bool CanPromoteQueuedAxe(int queueIndex)
+    {
+        int minIdx = MinReorderableQueueIndex;
+        return State == Define.GameState.Playing &&
+               queueIndex > minIdx &&
+               queueIndex < _stageAxeQueue.Count;
+    }
+
+    public bool MoveQueuedAxeByOffset(int queueIndex, int offset)
+    {
+        if (!CanMoveQueuedAxe(queueIndex, offset))
+            return false;
+
+        int minIdx = MinReorderableQueueIndex;
+        int lastIdx = _stageAxeQueue.Count - 1;
+        bool touchedFront;
+
+        if (offset == -1 && queueIndex == minIdx)
+        {
+            for (int i = minIdx; i < lastIdx; i++)
+                SwapAdjacentQueuedAxes(i, i + 1);
+            touchedFront = (minIdx == 0);
+        }
+        else if (offset == 1 && queueIndex == lastIdx)
+        {
+            for (int i = lastIdx; i > minIdx; i--)
+                SwapAdjacentQueuedAxes(i, i - 1);
+            touchedFront = (minIdx == 0);
+        }
+        else
+        {
+            int targetIndex = queueIndex + offset;
+            SwapAdjacentQueuedAxes(queueIndex, targetIndex);
+            touchedFront = (queueIndex == 0 || targetIndex == 0);
+        }
+
+        SyncActiveWeaponAfterQueueReorder(touchedFront);
+        OnInventoryChanged?.Invoke();
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
+        return true;
+    }
+
+    public bool MoveQueuedAxeToFront(int queueIndex)
+    {
+        if (!CanPromoteQueuedAxe(queueIndex))
+            return false;
+
+        int dest = MinReorderableQueueIndex;
+        bool touchedFront = dest == 0;
+        for (int i = queueIndex; i > dest; i--)
+            SwapAdjacentQueuedAxes(i, i - 1);
+
+        SyncActiveWeaponAfterQueueReorder(touchedFront);
+        OnInventoryChanged?.Invoke();
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
+        return true;
+    }
+
+    void SwapAdjacentQueuedAxes(int indexA, int indexB)
+    {
+        Define.AxeType tempAxe = _stageAxeQueue[indexA];
+        _stageAxeQueue[indexA] = _stageAxeQueue[indexB];
+        _stageAxeQueue[indexB] = tempAxe;
+
+        if (indexA < _stageQueueSerials.Count && indexB < _stageQueueSerials.Count)
+        {
+            int tempSerial = _stageQueueSerials[indexA];
+            _stageQueueSerials[indexA] = _stageQueueSerials[indexB];
+            _stageQueueSerials[indexB] = tempSerial;
+        }
+
+        if (indexA >= _stageQueueSlotIndices.Count || indexB >= _stageQueueSlotIndices.Count)
+            return;
+
+        EnsureAxeSlotSerialsAligned();
+        int slotA = _stageQueueSlotIndices[indexA];
+        int slotB = _stageQueueSlotIndices[indexB];
+        if (slotA >= 0 && slotA < AxeSlots.Count &&
+            slotB >= 0 && slotB < AxeSlots.Count &&
+            slotA != slotB)
+        {
+            Define.AxeType tempSlot = AxeSlots[slotA];
+            AxeSlots[slotA] = AxeSlots[slotB];
+            AxeSlots[slotB] = tempSlot;
+
+            int tempSlotSerial = _axeSlotSerials[slotA];
+            _axeSlotSerials[slotA] = _axeSlotSerials[slotB];
+            _axeSlotSerials[slotB] = tempSlotSerial;
+        }
+        else
+        {
+            _stageQueueSlotIndices[indexA] = slotB;
+            _stageQueueSlotIndices[indexB] = slotA;
+        }
+    }
+
+    void SyncActiveWeaponAfterQueueReorder(bool touchedFront)
+    {
+        if (!touchedFront || IsUsingStorageWeapon || _stageAxeQueue.Count == 0 || IsFrontQueuedAxeLocked)
+            return;
+
+        Define.AxeType nextType = _stageAxeQueue[0];
+        bool preserveRunningTimer = IsWeaponTimerRunning && !IsInfiniteThrowWeapon(nextType);
+        float prevRemaining = RemainingTime;
+
+        CurrentWeaponType = nextType;
+        HasActiveWeapon = true;
+        IsHoldingActiveWeapon = false;
+        HasStartedInfiniteThrowWindow = false;
+        MaxTime = GetWeaponTimeLimit(CurrentWeaponType);
+        RemainingTime = preserveRunningTimer ? Mathf.Clamp(prevRemaining, 0.5f, MaxTime) : MaxTime;
+        if (!preserveRunningTimer)
+            IsWeaponTimerRunning = false;
+
+        OnTimeChanged?.Invoke(RemainingTime, MaxTime);
+        OnActiveWeaponChanged?.Invoke(CurrentWeaponType, true);
     }
 
     public void CompleteStage()
@@ -489,6 +903,10 @@ public class GameManagerEx : Singleton<GameManagerEx>
         IsWeaponTimerRunning = false;
         IsHoldingActiveWeapon = false;
         IsWeaponTimerPaused = false;
+
+        _pendingRewardPoolQueue.Clear();
+        CurrentBossBonusNormalTotal = 0;
+        CurrentBossBonusNormalPicked = 0;
 
         if (CurrentStageType == Define.StageType.Boss)
         {
@@ -507,6 +925,16 @@ public class GameManagerEx : Singleton<GameManagerEx>
                 OnGameEnding?.Invoke();
                 return;
             }
+
+            _pendingRewardPoolQueue.Enqueue(Define.StageType.Boss);
+            int bonusNormalCount = GetBossBonusNormalRewardCount(CurrentRound);
+            CurrentBossBonusNormalTotal = bonusNormalCount;
+            for (int i = 0; i < bonusNormalCount; i++)
+                _pendingRewardPoolQueue.Enqueue(Define.StageType.Normal);
+        }
+        else
+        {
+            _pendingRewardPoolQueue.Enqueue(Define.StageType.Normal);
         }
 
         SetState(Define.GameState.RewardSelect);
@@ -566,7 +994,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
             }
             else if (card.category == Define.UpgradeCategory.AxeUpgrade)
             {
-                if (card.isReplacement && !CanAddStorageWeapon)
+                if (card.isReplacement && !CanAcquireReplacementWeapon)
                     continue;
 
                 if (!card.isReplacement &&
@@ -614,14 +1042,18 @@ public class GameManagerEx : Singleton<GameManagerEx>
         for (int i = 0; i < selected.Count; i++)
         {
             Data.UpgradeCardData card = selected[i];
-            Define.TargetZone targetZone = card != null && card.category == Define.UpgradeCategory.ZoneUpgrade
-                ? (Define.TargetZone)UnityEngine.Random.Range(1, Define.TARGET_ZONE_COUNT + 1)
-                : Define.TargetZone.Miss;
+            Define.TargetZone targetZone = Define.TargetZone.Miss;
+            if (card != null && card.category == Define.UpgradeCategory.ZoneUpgrade &&
+                card.zoneUpgradeType != Define.ZoneUpgradeType.AllZonesScorePerRound)
+            {
+                targetZone = (Define.TargetZone)UnityEngine.Random.Range(1, Define.TARGET_ZONE_COUNT + 1);
+            }
 
             entries.Add(new RewardChoiceEntry
             {
                 Card = card,
-                TargetZone = targetZone
+                TargetZone = targetZone,
+                RoundContext = CurrentRound
             });
         }
 
@@ -658,9 +1090,13 @@ public class GameManagerEx : Singleton<GameManagerEx>
         if (AxeSlots.Count == 0)
             return false;
 
+        EnsureAxeSlotSerialsAligned();
+
         if (slotIndex < 0 || slotIndex >= AxeSlots.Count || AxeSlots[slotIndex] == Define.AxeType.Siamese)
         {
             slotIndex = AxeSlots.FindIndex(a => a == Define.AxeType.Basic);
+            if (slotIndex < 0)
+                slotIndex = AxeSlots.FindIndex(a => a != Define.AxeType.Siamese && !IsReplacementWeaponType(a));
             if (slotIndex < 0)
                 slotIndex = AxeSlots.FindIndex(a => a != Define.AxeType.Siamese);
         }
@@ -678,10 +1114,12 @@ public class GameManagerEx : Singleton<GameManagerEx>
         if (!CanAddAxeSlot || slotIndex < 0 || slotIndex >= AxeSlots.Count)
             return false;
 
+        EnsureAxeSlotSerialsAligned();
         AxeSlots.Add(AxeSlots[slotIndex]);
+        _axeSlotSerials.Add(_nextAxeSerial++);
         PendingCopierSelection = false;
         OnInventoryChanged?.Invoke();
-        OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         return true;
     }
 
@@ -745,10 +1183,18 @@ public class GameManagerEx : Singleton<GameManagerEx>
         IsHoldingActiveWeapon = false;
         IsUsingStorageWeapon = false;
         ActiveStorageIndex = -1;
+        HasStartedInfiniteThrowWindow = false;
+        StageInitialAxeCount = 0;
         _inFlightWeaponCount = 0;
+        _pendingDualHandHit = default;
         _stageAxeQueue.Clear();
+        _stageQueueSlotIndices.Clear();
+        _stageQueueSerials.Clear();
         _usedStorageIndicesThisStage.Clear();
         _bossCycleOrder.Clear();
+        _pendingRewardPoolQueue.Clear();
+        CurrentBossBonusNormalTotal = 0;
+        CurrentBossBonusNormalPicked = 0;
         ClearTwinHits();
     }
 
@@ -824,6 +1270,22 @@ public class GameManagerEx : Singleton<GameManagerEx>
 
     void ApplyZoneUpgrade(Data.UpgradeCardData card, Define.TargetZone targetZone)
     {
+        if (card.zoneUpgradeType == Define.ZoneUpgradeType.AllZonesScorePerRound)
+        {
+            int step = card.intValue > 0 ? card.intValue : Define.ALL_ZONES_ROUND_SCORE_STEP;
+            int delta = step * Mathf.Max(1, CurrentRound);
+            for (int i = 0; i < ZoneSpecs.Length; i++)
+            {
+                TargetZoneRuntimeData zSpec = ZoneSpecs[i];
+                if (zSpec == null)
+                    continue;
+
+                zSpec.BaseScore += delta;
+                OnZoneUpgraded?.Invoke((Define.TargetZone)(i + 1), zSpec);
+            }
+            return;
+        }
+
         TargetZoneRuntimeData spec = GetZoneSpec(targetZone);
         if (spec == null)
             return;
@@ -867,47 +1329,67 @@ public class GameManagerEx : Singleton<GameManagerEx>
                 AllAxesBonusCardCount++;
                 break;
             case Define.AxeUpgradeType.ReplaceDuckDoll:
-                ReplaceAxeWithStorageWeapon(Define.AxeType.DuckDoll);
+                AcquireOrStoreReplacementWeapon(Define.AxeType.DuckDoll);
                 break;
             case Define.AxeUpgradeType.ReplaceWizardRightHand:
-                ReplaceAxeWithStorageWeapon(Define.AxeType.WizardRightHand);
+                AcquireOrStoreReplacementWeapon(Define.AxeType.WizardRightHand);
                 break;
             case Define.AxeUpgradeType.ReplaceWizardLeftHand:
-                ReplaceAxeWithStorageWeapon(Define.AxeType.WizardLeftHand);
+                AcquireOrStoreReplacementWeapon(Define.AxeType.WizardLeftHand);
+                break;
+            case Define.AxeUpgradeType.ReplaceLightning:
+                AcquireOrStoreReplacementWeapon(Define.AxeType.Lightning);
                 break;
         }
     }
 
     void AddAxeToSlots(Define.AxeType axeType, int count)
     {
+        EnsureAxeSlotSerialsAligned();
         int added = 0;
         for (int i = 0; i < count && AxeSlots.Count < Define.MAX_AXE_COUNT; i++)
         {
             AxeSlots.Add(axeType);
+            _axeSlotSerials.Add(_nextAxeSerial++);
             added++;
         }
 
         if (added > 0)
         {
             OnInventoryChanged?.Invoke();
-            OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+            OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         }
     }
 
-    bool ReplaceAxeWithStorageWeapon(Define.AxeType replacementWeapon)
+    void EnsureAxeSlotSerialsAligned()
     {
-        if (!CanAddStorageWeapon)
+        while (_axeSlotSerials.Count > AxeSlots.Count)
+            _axeSlotSerials.RemoveAt(_axeSlotSerials.Count - 1);
+        while (_axeSlotSerials.Count < AxeSlots.Count)
+            _axeSlotSerials.Add(_nextAxeSerial++);
+    }
+
+    bool AcquireOrStoreReplacementWeapon(Define.AxeType replacementWeapon)
+    {
+        EnsureAxeSlotSerialsAligned();
+        if (HasBasicAxe)
+        {
+            int replaceIdx = AxeSlots.IndexOf(Define.AxeType.Basic);
+            if (replaceIdx >= 0)
+            {
+                AxeSlots[replaceIdx] = replacementWeapon;
+                OnInventoryChanged?.Invoke();
+                OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
+                return true;
+            }
+        }
+
+        if (!CanStoreReplacementWeapon)
             return false;
 
-        int removeIndex = AxeSlots.IndexOf(Define.AxeType.Basic);
-        if (removeIndex < 0)
-            return false;
-
-        AxeSlots.RemoveAt(removeIndex);
         StorageWeapons.Add(replacementWeapon);
-
         OnInventoryChanged?.Invoke();
-        OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
         return true;
     }
 
@@ -972,6 +1454,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
     {
         IsUsingStorageWeapon = false;
         ActiveStorageIndex = -1;
+        HasStartedInfiniteThrowWindow = false;
         EquipNextQueuedAxe();
     }
 
@@ -985,7 +1468,11 @@ public class GameManagerEx : Singleton<GameManagerEx>
             idx = 0;
 
         _stageAxeQueue.RemoveAt(idx);
-        OnAxeCountChanged?.Invoke(RemainingAxes, MaxAxeCount);
+        if (idx < _stageQueueSlotIndices.Count)
+            _stageQueueSlotIndices.RemoveAt(idx);
+        if (idx < _stageQueueSerials.Count)
+            _stageQueueSerials.RemoveAt(idx);
+        OnAxeCountChanged?.Invoke(RemainingAxes, StageMaxAxeCount);
     }
 
     void EquipNextQueuedAxe()
@@ -993,6 +1480,7 @@ public class GameManagerEx : Singleton<GameManagerEx>
         IsWeaponTimerRunning = false;
         IsHoldingActiveWeapon = false;
         IsWeaponTimerPaused = false;
+        HasStartedInfiniteThrowWindow = false;
 
         if (_stageAxeQueue.Count > 0)
         {
@@ -1075,7 +1563,9 @@ public class GameManagerEx : Singleton<GameManagerEx>
             return Define.GLASS_AXE_HIT_MULTIPLIER;
         if (axeType == Define.AxeType.DuckDoll)
             return Define.DUCK_DOLL_HIT_MULTIPLIER;
-        if (axeType == Define.AxeType.WizardRightHand || axeType == Define.AxeType.WizardLeftHand)
+        if (axeType == Define.AxeType.WizardRightHand ||
+            axeType == Define.AxeType.WizardLeftHand ||
+            axeType == Define.AxeType.Lightning)
             return 0f;
 
         return 1.0f;
@@ -1086,7 +1576,97 @@ public class GameManagerEx : Singleton<GameManagerEx>
         if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out Data.AxeData axeData))
             return axeData.dealsNoScore;
 
-        return axeType == Define.AxeType.WizardRightHand || axeType == Define.AxeType.WizardLeftHand;
+        return axeType == Define.AxeType.WizardRightHand ||
+               axeType == Define.AxeType.WizardLeftHand ||
+               axeType == Define.AxeType.Lightning;
+    }
+
+    public bool WeaponRequiresTwoHands(Define.AxeType axeType)
+    {
+        if (Managers.Data != null && Managers.Data.AxeDict.TryGetValue(axeType, out Data.AxeData axeData))
+            return axeData.requiresTwoHands;
+
+        return axeType == Define.AxeType.Big;
+    }
+
+    public bool TryPeekWeaponForHandSlot(int alreadyHeldCount, out Define.AxeType weaponType)
+    {
+        weaponType = Define.AxeType.Basic;
+        if (State != Define.GameState.Playing || !HasActiveWeapon)
+            return false;
+
+        if (alreadyHeldCount <= 0)
+        {
+            weaponType = CurrentWeaponType;
+            return true;
+        }
+
+        if (!IsDualWieldEnabled)
+            return false;
+
+        if (IsUsingStorageWeapon)
+        {
+            if (IsInfiniteThrowWeapon(CurrentWeaponType))
+            {
+                weaponType = CurrentWeaponType;
+                return true;
+            }
+            return false;
+        }
+
+        if (IsInfiniteThrowWeapon(CurrentWeaponType))
+        {
+            weaponType = CurrentWeaponType;
+            return true;
+        }
+
+        if (_stageAxeQueue.Count <= alreadyHeldCount)
+            return false;
+
+        Define.AxeType candidate = _stageAxeQueue[alreadyHeldCount];
+        if (WeaponRequiresTwoHands(candidate) || WeaponRequiresTwoHands(_stageAxeQueue[0]))
+            return false;
+
+        weaponType = candidate;
+        return true;
+    }
+
+    public int EvaluateDualHandSameZoneBonus(Define.HandSide thrownHand, int targetKey, Define.TargetZone zone, int earnedScore)
+    {
+        if (!IsDualWieldEnabled || (thrownHand != Define.HandSide.Left && thrownHand != Define.HandSide.Right))
+        {
+            _pendingDualHandHit = default;
+            return 0;
+        }
+
+        if (zone == Define.TargetZone.Miss || earnedScore <= 0)
+        {
+            if (_pendingDualHandHit.HasValue && _pendingDualHandHit.Hand != thrownHand)
+                _pendingDualHandHit = default;
+            return 0;
+        }
+
+        if (_pendingDualHandHit.HasValue && _pendingDualHandHit.Hand != thrownHand)
+        {
+            bool matched = _pendingDualHandHit.TargetKey == targetKey && _pendingDualHandHit.Zone == zone;
+            int prevScore = _pendingDualHandHit.EarnedScore;
+            _pendingDualHandHit = default;
+
+            if (matched)
+                return Mathf.RoundToInt((prevScore + earnedScore) * (Define.DUAL_HIT_MULTIPLIER - 1f));
+
+            return 0;
+        }
+
+        _pendingDualHandHit = new PendingDualHandHit
+        {
+            HasValue = true,
+            Hand = thrownHand,
+            TargetKey = targetKey,
+            Zone = zone,
+            EarnedScore = earnedScore
+        };
+        return 0;
     }
 
     public float GetEffectiveBlackoutDelay(Define.BossType bossType, int round)

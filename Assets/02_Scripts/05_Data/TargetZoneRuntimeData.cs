@@ -5,6 +5,7 @@ using UnityEngine;
 public class TargetZoneRuntimeData
 {
     public Define.TargetZone Zone;
+    public int InitialBaseScore;
     public int BaseScore;
     public float ScoreMultiplier = 1.0f;
     public float RangeScale = 1.0f;
@@ -13,12 +14,15 @@ public class TargetZoneRuntimeData
     public bool HasTrapSticker;
     public bool BaseScoreFixedToCenter;
 
+    public int AddedBaseBonus => BaseScore - InitialBaseScore;
+
     public void Reset(Data.TargetZoneConfigData config)
     {
         if (config == null)
             return;
 
         Zone = (Define.TargetZone)Mathf.Clamp(config.zoneIndex, 1, Define.TARGET_ZONE_COUNT);
+        InitialBaseScore = config.baseScore;
         BaseScore = config.baseScore;
         ScoreMultiplier = config.defaultMultiplier > 0f ? config.defaultMultiplier : 1.0f;
         RangeScale = 1.0f;
@@ -28,8 +32,14 @@ public class TargetZoneRuntimeData
         BaseScoreFixedToCenter = false;
     }
 
-    public int GetEffectiveBaseScore(int centerZoneBaseScore)
+    public int GetEffectiveBaseScore(int centerZoneBaseScore, bool invertUpgradeBonus = false)
     {
+        if (invertUpgradeBonus)
+        {
+            int rawBase = BaseScoreFixedToCenter ? 50 : InitialBaseScore;
+            return rawBase - AddedBaseBonus;
+        }
+
         // GoldenClaws relic fixes Zone 4 & 5 base score to 50 (matching Zone 1 base score).
         if (BaseScoreFixedToCenter)
             return 50;

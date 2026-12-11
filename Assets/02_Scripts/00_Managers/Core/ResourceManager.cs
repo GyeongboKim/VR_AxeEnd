@@ -48,7 +48,7 @@ public class ResourceManager : Singleton<ResourceManager>
             return null;
         }
 
-        if (pooling && Managers.Pool != null)
+        if (Application.isPlaying && pooling && Managers.Pool != null)
             return Managers.Pool.Pop(prefab, parent);
 
         GameObject instance = Object.Instantiate(prefab, parent);
@@ -71,11 +71,22 @@ public class ResourceManager : Singleton<ResourceManager>
         if (go == null)
             return;
 
-        if (Managers.Pool != null && Managers.Pool.Push(go))
+        if (Application.isPlaying && Managers.Pool != null && Managers.Pool.Push(go))
             return;
 
-        Object.Destroy(go);
+        if (Application.isPlaying)
+            Object.Destroy(go);
+        else
+            Object.DestroyImmediate(go);
     }
+
+#if UNITY_EDITOR
+    public void RegisterAssetForEditorTest(string key, Object asset)
+    {
+        if (!string.IsNullOrEmpty(key) && asset != null)
+            _resources[key] = asset;
+    }
+#endif
 
     #region Addressables Async Load
     public void LoadAsync<T>(string key, Action<T> callback = null) where T : Object
